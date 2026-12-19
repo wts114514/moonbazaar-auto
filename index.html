@@ -456,7 +456,7 @@ body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);p
 <!-- 公告栏 -->
 <div class="announce-bar">
   <i class="fas fa-bullhorn"></i>
-  <span data-i18n="announce">最新版本 v2.0.0 已发布！</span>
+  <span data-i18n="announce">最新版本 v1.0.12 已发布！</span>
   <a href="#changelog" data-i18n="announceLink">查看更新日志</a>
 </div>
 
@@ -469,7 +469,8 @@ body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);p
 <a href="https://docs.qq.com/doc/DSndOWGZ0TEFQaVFY" target="_blank" data-i18n="nav5">📖 教程</a>
 <a href="https://organizations.minnit.chat/239768801276001/c//Main?mobile&popout" target="_blank" data-i18n="nav7">💬 聊天室</a>
 <a href="mailto:admin@moonbazaar.de5.net" data-i18n="nav6">📮 联系</a>
-<a href="https://pan.moonbazaar.de5.net" target="_blank" class="nav-pan" data-i18n="nav9">📦 网盘</a>
+<a href="https://pan.moonbazaar.de5.net/market" target="_blank" class="nav-pan" data-i18n="nav9">📦 网盘</a>
+<a href="https://ifdian.net/a/helper" target="_blank" class="nav-pan" data-i18n="nav10">❤️ 赞助</a>
 <a href="https://github.com/wts114514/moonbazaar-auto/releases/latest" target="_blank" class="nav-download" data-i18n="nav8">📥 下载 Helper</a>
 <button class="btn-t" id="langBtn">EN</button>
 <button class="btn-t" id="themeBtn">🌙</button>
@@ -487,8 +488,8 @@ body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);p
 
 <!-- ============ Helper 宣传卡 ============ -->
 <section class="card helper-card">
-<h2 class="ct"><i class="fas fa-magic" style="color:var(--purple)"></i> <span data-i18n="helperTitle">MoonBazaar Helper 桌面助手</span><span class="helper-badge" id="helperVersion">v2.0.0</span></h2>
-<p class="helper-sub" data-i18n="helperSub">🎯 底层 C++ 引擎重构，性能飞跃！让你的问卷效率翻倍，答题更智能，收益更高。</p>
+<h2 class="ct"><i class="fas fa-magic" style="color:var(--purple)"></i> <span data-i18n="helperTitle">MoonBazaar Helper 桌面助手</span><span class="helper-badge" id="helperVersion">v1.0.12</span></h2>
+<p class="helper-sub" data-i18n="helperSub">🎯 当前版本 v1.0.12 · Electron 桌面客户端。多标签浏览器 + AI 答题 + 答案模板，让问卷效率翻倍。</p>
 
 <div class="helper-features">
   <div class="hf">
@@ -498,7 +499,7 @@ body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);p
   </div>
   <div class="hf">
     <span class="hf-icon">💀</span>
-    <div class="hf-title" data-i18n="hf2">被踢概率预测</div>
+    <div class="hf-title" data-i18n="hf2">被踢记录共享</div>
     <div class="hf-desc" data-i18n="hf2d">基于其他用户的真实数据，告诉你某个问卷的<strong>高危题号</strong>和整体风险等级，避免做一半被踢。</div>
   </div>
   <div class="hf">
@@ -527,17 +528,17 @@ body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);p
   <a href="https://github.com/wts114514/moonbazaar-auto/releases/latest" target="_blank" class="hdl-btn">
     <i class="fas fa-download"></i> <span data-i18n="helperDownload">立即下载（Windows 安装版）</span>
   </a>
-  <a href="https://github.com/wts114514/moonbazaar-auto/releases/latest" target="_blank" class="hdl-btn secondary">
-    <i class="fas fa-box-open"></i> <span data-i18n="helperPortable">绿色版（免安装）</span>
-  </a>
-  <a href="https://pan.moonbazaar.de5.net" target="_blank" class="hdl-btn third">
+  <a href="https://pan.moonbazaar.de5.net/market" target="_blank" class="hdl-btn third">
     <i class="fas fa-cloud-download-alt"></i> <span data-i18n="helperPan">国内镜像（网盘）</span>
+  </a>
+  <a href="https://ifdian.net/a/helper" target="_blank" class="hdl-btn secondary">
+    <i class="fas fa-heart"></i> <span data-i18n="helperSponsor">爱发电赞助</span>
   </a>
 </div>
 
 <div class="helper-meta">
   <span>🖥️ <span data-i18n="hm1">Windows 10 / 11 (x64)</span></span>
-  <span>📦 <span data-i18n="hm2">约 130 MB</span></span>
+  <span>📦 <span data-i18n="hm2">约 75 MB</span></span>
   <span>💰 <span data-i18n="hm3">完全免费，可选 PRO 卡密</span></span>
   <span>🔐 <span data-i18n="hm4">卡密 1 台设备绑定，可申请换绑</span></span>
 </div>
@@ -649,6 +650,18 @@ body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);p
     <summary><span data-i18n="faq7q">换电脑后卡密能转移吗？</span></summary>
     <p data-i18n="faq7a">每张卡密最多绑定 2 台设备，换设备请联系 admin@moonbazaar.de5.net 申请解绑。</p>
   </details>
+  <details class="faq-item">
+    <summary><span data-i18n="faq8q">启动后前几秒不能打字？</span></summary>
+    <p data-i18n="faq8a">v1.0.12 已修复：旧版启动还原标签页时使用同步 confirm() 弹窗阻塞渲染线程并抢走焦点，现改为底部非阻塞提示条，启动即可输入。</p>
+  </details>
+  <details class="faq-item">
+    <summary><span data-i18n="faq9q">如何下载或更新？</span></summary>
+    <p data-i18n="faq9a">优先从 GitHub Releases 下载最新安装包，国内用户可访问网盘 https://pan.moonbazaar.de5.net/market；软件启动后也会自动检查更新。</p>
+  </details>
+  <details class="faq-item">
+    <summary><span data-i18n="faq10q">如何赞助支持？</span></summary>
+    <p data-i18n="faq10a">访问爱发电 https://ifdian.net/a/helper 支持开发，赞助完全自愿，不影响免费功能使用。</p>
+  </details>
 </div>
 </section>
 
@@ -657,8 +670,16 @@ body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);p
 <h2 class="ct"><i class="fas fa-history" style="color:var(--acc)"></i> <span data-i18n="changelogTitle">更新日志</span></h2>
 <div style="font-weight:600; color:var(--txt2); line-height:1.8;">
   <div style="border-bottom:1px dashed var(--bd); padding-bottom:.8rem; margin-bottom:.8rem">
-    <div style="font-family:'Orbitron'; color:var(--txt); font-size:1.05rem">v2.0.0 <span style="font-size:.8rem; font-weight:400; color:var(--txt2); margin-left:8px">2026-12-05</span></div>
-    <div style="margin-top:.4rem" data-i18n="changelog200">重大重构！采用 C++ / CEF 引擎替换 Electron，内存占用大幅降低，启动速度飞跃。完美兼容并自动迁移旧版数据（卡密、人设、设置等）。新增 12 套主题、16 个成就系统、历史记录、彩蛋系统，以及更强大的防封号代理检测。</div>
+    <div style="font-family:'Orbitron'; color:var(--txt); font-size:1.05rem">v1.0.12 <span style="font-size:.8rem; font-weight:400; color:var(--txt2); margin-left:8px">2026-12-19</span></div>
+    <div style="margin-top:.4rem" data-i18n="changelog112">修复启动后前几秒无法打字：启动还原标签页由同步 confirm() 弹窗改为底部非阻塞提示条，不再阻塞渲染线程或抢焦点；启动即可正常输入。</div>
+  </div>
+  <div style="border-bottom:1px dashed var(--bd); padding-bottom:.8rem; margin-bottom:.8rem">
+    <div style="font-family:'Orbitron'; color:var(--txt); font-size:1.05rem">v1.0.11 <span style="font-size:.8rem; font-weight:400; color:var(--txt2); margin-left:8px">2026-12-19</span></div>
+    <div style="margin-top:.4rem" data-i18n="changelog111">代理检测全屏弹窗改为点击穿透（遮罩 pointer-events:none），提示以右上角徽标为主，弹窗每个会话最多自动出现一次，关闭后无残留遮罩；启动输入不再被代理提示遮挡。</div>
+  </div>
+  <div style="border-bottom:1px dashed var(--bd); padding-bottom:.8rem; margin-bottom:.8rem">
+    <div style="font-family:'Orbitron'; color:var(--txt); font-size:1.05rem">v1.0.10 <span style="font-size:.8rem; font-weight:400; color:var(--txt2); margin-left:8px">2026-12-19</span></div>
+    <div style="margin-top:.4rem" data-i18n="changelog110">修复安装路径与旧版本清理（隔离重命名 + 日志 + 回滚）；修复 AI 插入页面与答案模板问题；恢复窗口 / 任务栏图标；兼容旧数据目录。</div>
   </div>
   <div>
     <div style="font-family:'Orbitron'; color:var(--txt); font-size:1.05rem">v1.0.5 <span style="font-size:.8rem; font-weight:400; color:var(--txt2); margin-left:8px">2026-10-10</span></div>
@@ -732,7 +753,7 @@ body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);p
 <footer class="ft">
 <p><i class="fas fa-moon"></i> MoonBazaar · <span data-i18n="ftTitle">硬核任务平台</span></p>
 <p style="font-size:.85rem;margin-top:.5rem" data-i18n="ftNote">数据来自 MoonBazaar 官网，每小时自动更新</p>
-<p style="margin-top:.5rem"><i class="fas fa-envelope"></i> <a href="mailto:admin@moonbazaar.de5.net">admin@moonbazaar.de5.net</a> · <a href="https://organizations.minnit.chat/239768801276001/c//Main?mobile&popout" target="_blank">💬 聊天室</a> · <a href="https://pan.moonbazaar.de5.net" target="_blank">📦 网盘</a></p>
+<p style="margin-top:.5rem"><i class="fas fa-envelope"></i> <a href="mailto:admin@moonbazaar.de5.net">admin@moonbazaar.de5.net</a> · <a href="https://organizations.minnit.chat/239768801276001/c//Main?mobile&popout" target="_blank">💬 聊天室</a> · <a href="https://pan.moonbazaar.de5.net/market" target="_blank">📦 网盘</a> · <a href="https://ifdian.net/a/helper" target="_blank">❤️ 爱发电</a></p>
 </footer>
 </div>
 
@@ -740,23 +761,23 @@ body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);p
 
 <script>
 const T={
-zh:{nav1:'📧 邮件模板',nav2:'❓ FAQ中文',nav4:'🔧 插件',nav5:'📖 教程',nav6:'📮 联系',nav7:'💬 聊天室',nav8:'📥 下载 Helper',nav9:'📦 网盘',
+zh:{nav1:'📧 邮件模板',nav2:'❓ FAQ中文',nav4:'🔧 插件',nav5:'📖 教程',nav6:'📮 联系',nav7:'💬 聊天室',nav8:'📥 下载 Helper',nav9:'📦 网盘',nav10:'❤️ 赞助',
 welcome:'欢迎来到 MoonBazaar',intro:'MoonBazaar 是一个<strong>积分任务平台</strong>，通过完成问卷、试玩应用等任务赚取 <strong>Gascoin</strong> 积分，可兑换礼品卡、游戏物品、Steam 余额、现金等丰富奖励。',badge1:'🏆 周榜奖励 200 GC',badge2:'⭐ 推荐返利 5%',
-announce:'最新版本 v2.0.0 已发布！',announceLink:'查看更新日志',changelogTitle:'更新日志',
-changelog200:'重大重构！采用 C++ / CEF 引擎替换 Electron，内存占用大幅降低，启动速度飞跃。完美兼容并自动迁移旧版数据（卡密、人设、设置等）。新增 12 套主题、16 个成就系统、历史记录、彩蛋系统，以及更强大的防封号代理检测。',
+announce:'最新版本 v1.0.12 已发布！',announceLink:'查看更新日志',changelogTitle:'更新日志',
+changelog112:'修复启动后前几秒无法打字：启动还原标签页由同步 confirm() 弹窗改为底部非阻塞提示条，不再阻塞渲染线程或抢焦点；启动即可正常输入。',changelog111:'代理检测全屏弹窗改为点击穿透（遮罩 pointer-events:none），提示以右上角徽标为主，弹窗每个会话最多自动出现一次，关闭后无残留遮罩；启动输入不再被代理提示遮挡。',changelog110:'修复安装路径与旧版本清理（隔离重命名 + 日志 + 回滚）；修复 AI 插入页面与答案模板问题；恢复窗口 / 任务栏图标；兼容旧数据目录。',
 changelog105:'反馈页改为跳转 GitHub Issues；优化 KV 缓存减轻 D1 压力；修复若干已知问题。',securityTitle:'安全提示',securityDesc:'请认准官方唯一域名：<code>moonbazaar.de5.net</code>。谨防假冒钓鱼网站，不要在其他网站输入你的账号密码或卡密。',
 guarTitle:'保证不撤单',guarIntro:'勾选后，本订单在商品原价 GC 的基础上额外收取 20% 溢价。优惠券只抵扣商品基础价格，不减免这笔溢价。',guar1:'<strong>订单成功提交后</strong>，除非账户余额为负数，否则不会拒绝本次提现（包括账户被封禁、质量分不足、任务撤销等情况）。',guar2:'保证只针对<strong>本订单</strong>，不解除账户封禁，也不保证即时到账；收款资料错误时仍可能需要补充或更正资料。',guar3:'提交前仍需满足邮箱验证、商品购买条件及原有提现要求。',guar4:'如果余额为负导致拒单，退回本订单已扣 GC（<strong>包含溢价</strong>）。',guarTip:'💰 建议：大额提现时勾选此选项，防止任务被撤销导致损失',
 chatTitle:'加入我们的聊天室',chatDesc:'与其他用户交流经验、分享技巧、获取最新活动信息',chatSub:'👥 实时聊天 · 官方客服 · 互助答疑',chatBtn:'进入聊天室',
 refTitle:'推荐好友 · 赚取佣金',refSub:'分享你的专属邀请链接',refDesc:'好友赚积分，你获得 5% 佣金。受邀者额外获得 5% 加成。',copyBtn:'复制链接',
 resTitle:'帮助与资源',r1:'邮件模板',r2:'FAQ 中文',r3:'浏览器插件',r4:'教程文档',r5:'问卷教程',r6:'联系站长',r7:'聊天室',r8:'Helper 下载',r9:'国内网盘',
 stepTitle:'三步上手',s1:'注册',s1d:'邮箱免费创建账户',s2:'做任务',s2d:'完成问卷积分到账',s3:'兑换',s3d:'消耗积分换礼品',start:'开始赚取 Gascoin',ftTitle:'硬核任务平台',ftNote:'数据来自 MoonBazaar 官网，每小时自动更新',
-helperTitle:'MoonBazaar Helper 桌面助手',helperSub:'🎯 底层 C++ 引擎重构，性能飞跃！让你的问卷效率翻倍，答题更智能，收益更高。',helperDownload:'立即下载（Windows 安装版）',helperPortable:'绿色版（免安装）',helperPan:'国内镜像（网盘）',hm1:'Windows 10 / 11 (x64)',hm2:'约 130 MB',hm3:'完全免费，可选 PRO 卡密',hm4:'卡密 1 台设备绑定，可申请换绑',
-hf1:'AI 智能答题',hf1d:'选中题目文字，一键生成参考答案，自动插入输入框。支持 8 家主流 AI（智谱、DeepSeek、OpenAI、Groq 等），可自备 API Key 无限使用。',
-hf2:'被踢概率预测',hf2d:'基于其他用户的真实数据，告诉你某个问卷的<strong>高危题号</strong>和整体风险等级，避免做一半被踢。',
+helperTitle:'MoonBazaar Helper 桌面助手',helperSub:'🎯 当前版本 v1.0.12 · Electron 桌面客户端。多标签浏览器 + AI 答题 + 答案模板，让问卷效率翻倍。',helperDownload:'立即下载（Windows 安装版）',helperSponsor:'爱发电赞助',helperPan:'国内镜像（网盘）',hm1:'Windows 10 / 11 (x64)',hm2:'约 75 MB',hm3:'完全免费，可选 PRO 卡密',hm4:'卡密最多绑定 2 台设备，可申请换绑',
+hf1:'AI 智能答题',hf1d:'选中题目文字，一键生成参考答案并插入输入框。支持内置云端 AI 与自备 API Key（智谱 GLM、DeepSeek、通义千问、Moonshot、OpenAI 等）。',
+hf2:'被踢记录共享',hf2d:'查询其他用户共享的被踢位置与问卷答案；做题被踢时可自动上传共享，帮大家避开雷区。',
 hf3:'答案模板库',hf3d:'保存常用答案（年龄、职业、收入等），答题时一键插入，比 AI 更快。支持导出/导入换设备。',
-hf4:'成就系统',hf4d:'完成问卷、赚取 GC、连续使用都能解锁成就。加上 GC 收益曲线、实时进度条，做问卷也上瘾。',
-hf5:'多标签浏览器',hf5d:'内置多标签浏览器，支持分屏。左边做问卷，右边查资料，效率翻倍。',
-hf6:'防封号细节',hf6d:'隐藏运气游戏、代理检测、请求签名校验，减少被风控识别的风险。',
+hf4:'成就系统',hf4d:'完成问卷、赚取 GC、连续使用都能解锁成就；内置多套主题与自定义配色，还有 GC 收益曲线与进度条。',
+hf5:'多标签浏览器',hf5d:'内置多标签浏览器，支持分屏、网页访问历史与启动还原。左边做问卷，右边查资料，效率翻倍。',
+hf6:'防封号细节',hf6d:'代理 / VPN 检测提示（不阻塞输入）、隐藏运气游戏、请求签名校验、自动清理非必要 Cookie，减少被风控识别的风险。',
 stockTitle:'提现有货秒发',stockDesc:'绿点表示该商品或分类下有库存，支持秒发。',st1:'全品类实时库存展示',st2:'有货直接秒发，无需等待',st3:'7×24 自动处理提现',st4:'支持「保证不撤单」加成',
 stockModeTitle:'选择秒发方式',stockModeDesc:'直接使用普通 GC，不需要独立秒发余额，也不收取 16% 兑换手续费。',
 stockOpt1Title:'锁定余额 · 500 GC',stockOpt1Desc:'额外锁定固定 500 GC，30 天后将剩余锁款释放回普通余额。',
@@ -774,26 +795,26 @@ faq2q:'AI 答题收费吗？',faq2a:'内置 AI 免费用户每天 3 次，PRO �
 faq3q:'支持哪些系统？',faq3a:'目前只支持 Windows 10 / 11 (x64)，Mac 和 Linux 版本暂未发布。',
 faq4q:'数据会上传服务器吗？',faq4a:'问卷答案、被踢记录等可选上传用于共享。AI Key、人设等敏感内容全部本地存储，不上传服务器。',
 faq5q:'被误封了怎么办？',faq5a:'使用软件内置的"邮件助手"生成申诉邮件，通过内置浏览器登录后发送给官方客服，配合 FAQ 文档的模板效果更好。',
-faq6q:'怎么反馈 Bug 或建议？',faq6a:'打开软件 → 侧边栏"用户反馈" → 跳转 GitHub Issues 提交，也可以在投票榜给其他建议点 👍。提交后会自动收到通知。',
-faq7q:'换电脑后卡密能转移吗？',faq7a:'每张卡密最多绑定 2 台设备，换设备请联系 admin@moonbazaar.de5.net 申请解绑。'
+faq6q:'怎么反馈 Bug 或建议？',faq6a:'打开软件 → 侧边栏"用户反馈"，或直接到 GitHub Issues 提交（支持 Bug 模板与功能建议模板），也可以在投票榜给其他建议点 👍。',
+faq7q:'换电脑后卡密能转移吗？',faq7a:'每张卡密最多绑定 2 台设备，换设备请联系 admin@moonbazaar.de5.net 申请解绑。',faq8q:'启动后前几秒不能打字？',faq8a:'v1.0.12 已修复：旧版启动还原标签页时使用同步 confirm() 弹窗阻塞渲染线程并抢走焦点，现改为底部非阻塞提示条，启动即可输入。',faq9q:'如何下载或更新？',faq9a:'优先从 GitHub Releases 下载最新安装包，国内用户可访问网盘 https://pan.moonbazaar.de5.net/market；软件启动后也会自动检查更新。',faq10q:'如何赞助支持？',faq10a:'访问爱发电 https://ifdian.net/a/helper 支持开发，赞助完全自愿。'
 },
-en:{nav1:'📧 Emails',nav2:'❓ FAQ CN',nav4:'🔧 Plugin',nav5:'📖 Tutorial',nav6:'📮 Contact',nav7:'💬 Chat',nav8:'📥 Download',nav9:'📦 Pan',
+en:{nav1:'📧 Emails',nav2:'❓ FAQ CN',nav4:'🔧 Plugin',nav5:'📖 Tutorial',nav6:'📮 Contact',nav7:'💬 Chat',nav8:'📥 Download',nav9:'📦 Pan',nav10:'❤️ Sponsor',
 welcome:'Welcome to MoonBazaar',intro:'MoonBazaar is a <strong>reward task platform</strong>. Earn <strong>Gascoin</strong> by completing surveys, redeem for gift cards, Steam balance, cash and more.',badge1:'🏆 Weekly Prize 200 GC',badge2:'⭐ Referral Bonus 5%',
-announce:'v2.0.0 Released!',announceLink:'View Changelog',changelogTitle:'Changelog',
-changelog200:'Massive refactor! Replaced Electron with C++ / CEF engine, significantly reducing memory usage and boosting startup speed. Seamless auto-migration of old data (license, persona, settings, etc.). Added 12 themes, 16 achievements, history, easter eggs, and stronger anti-ban proxy detection.',
+announce:'v1.0.12 Released!',announceLink:'View Changelog',changelogTitle:'Changelog',
+changelog112:'Fixed typing blocked for the first few seconds after launch: restore-tabs prompt replaced with a non-blocking bottom bar instead of a blocking confirm() dialog; input works immediately on startup.',changelog111:'Proxy warning overlay now lets clicks pass through; warning shown mainly via top-right badge; modal auto-appears at most once per session with no residual overlay after closing.',changelog110:'Fixed install path and legacy version cleanup (isolated rename + logs + rollback); fixed AI insertion and answer template issues; restored window / taskbar icon; compatible with legacy data directory.',
 changelog105:'Feedback changed to GitHub Issues; KV cache optimization to reduce D1 pressure; various bug fixes.',securityTitle:'Security Alert',securityDesc:'Please ensure the official domain: <code>moonbazaar.de5.net</code>. Beware of phishing sites. Do not enter your password or license on other websites.',
 guarTitle:'No-Rejection Guarantee',guarIntro:'When checked, this order charges an extra 20% premium on the original GC price. Coupons only apply to the base price.',guar1:'<strong>After successful submission</strong>, the withdrawal will not be rejected unless your balance is negative (including account ban, low quality score, task reversal, etc.).',guar2:'The guarantee applies <strong>only to this order</strong>. It does not lift account bans or guarantee instant delivery. Incorrect payment details may require correction.',guar3:'Email verification, purchase conditions, and existing withdrawal requirements must still be met.',guar4:'If the order is rejected due to negative balance, the deducted GC (<strong>including premium</strong>) will be refunded.',guarTip:'💰 Tip: Enable this for large withdrawals to protect against task reversals',
 chatTitle:'Join Our Chatroom',chatDesc:'Chat with other users, share tips, and get the latest event info',chatSub:'👥 Live Chat · Support · Q&A',chatBtn:'Enter Chatroom',
 refTitle:'Refer Friends · Earn Commission',refSub:'Share your invite link',refDesc:'Friends earn, you get 5% commission. Invitees get 5% bonus.',copyBtn:'Copy Link',
 resTitle:'Help & Resources',r1:'Email Templates',r2:'FAQ Chinese',r3:'Browser Plugin',r4:'Tutorial',r5:'Survey Guide',r6:'Contact Admin',r7:'Chatroom',r8:'Helper Download',r9:'Cloud Drive',
 stepTitle:'Get Started in 3 Steps',s1:'Sign Up',s1d:'Create free account',s2:'Do Tasks',s2d:'Points credited automatically',s3:'Redeem',s3d:'Spend points on items',start:'Start Earning Gascoin',ftTitle:'Hardcore Task Platform',ftNote:'Data from MoonBazaar official site, auto-updated hourly',
-helperTitle:'MoonBazaar Helper Desktop App',helperSub:'🎯 C++ Engine Refactor, Huge Performance Boost! Double your survey efficiency. Smarter answers, higher earnings.',helperDownload:'Download (Windows Installer)',helperPortable:'Portable (No Install)',helperPan:'Mirror (Cloud Drive)',hm1:'Windows 10 / 11 (x64)',hm2:'~130 MB',hm3:'Free with optional PRO license',hm4:'License binds 1 device, transferable',
-hf1:'AI Answer Assistant',hf1d:'Select a question, get an AI-generated answer, auto-insert it. Supports 8 major AI providers (Zhipu, DeepSeek, OpenAI, Groq, etc.), or use your own API key for unlimited use.',
-hf2:'Kick-out Prediction',hf2d:'Based on real user data, tells you the <strong>high-risk question numbers</strong> and overall risk level for a survey — avoid wasting time.',
+helperTitle:'MoonBazaar Helper Desktop App',helperSub:'🎯 v1.0.12 · Electron desktop client. Multi-tab browser + AI answers + answer templates — double your survey efficiency.',helperDownload:'Download (Windows Installer)',helperSponsor:'Sponsor on ifdian',helperPan:'Mirror (Cloud Drive)',hm1:'Windows 10 / 11 (x64)',hm2:'~75 MB',hm3:'Free with optional PRO license',hm4:'License binds up to 2 devices, transferable on request',
+hf1:'AI Answer Assistant',hf1d:'Select a question, get an AI-generated answer and insert it. Supports built-in cloud AI or your own API key (Zhipu GLM, DeepSeek, Qwen, Moonshot, OpenAI, etc.).',
+hf2:'Kick-out Records',hf2d:'Look up shared kick-out positions and survey answers from other users; auto-upload when kicked to help others avoid traps.',
 hf3:'Answer Templates',hf3d:'Save frequent answers (age, job, income, etc.) and insert with one click — faster than AI. Import/export supported.',
-hf4:'Achievement System',hf4d:'Unlock achievements by completing surveys, earning GC, or using daily. Plus GC earning curve and progress bars — surveys become addictive.',
-hf5:'Multi-tab Browser',hf5d:'Built-in multi-tab browser with split screen. Work on a survey on the left, look up info on the right.',
-hf6:'Anti-ban Details',hf6d:'Hide lottery games, proxy detection, request signature verification — reduce the risk of being flagged by the platform.',
+hf4:'Achievement System',hf4d:'Unlock achievements by completing surveys, earning GC, or using daily; includes multiple themes, custom colors, GC earning curve and progress bars.',
+hf5:'Multi-tab Browser',hf5d:'Built-in multi-tab browser with split screen, browsing history and session restore. Work on a survey on the left, look up info on the right.',
+hf6:'Anti-ban Details',hf6d:'Proxy / VPN detection notice (non-blocking), hide lottery games, request signature verification, auto-clear unnecessary cookies — reduce the risk of being flagged.',
 stockTitle:'Instant Withdrawal',stockDesc:'Green dot means the item or category is in stock and can be delivered instantly.',st1:'Real-time stock for all categories',st2:'Instant delivery when in stock',st3:'24/7 automated withdrawal',st4:'Supports No-Rejection Guarantee',
 stockModeTitle:'Choose Instant Mode',stockModeDesc:'Use regular GC directly. No separate instant balance, no 16% exchange fee.',
 stockOpt1Title:'Lock Balance · 500 GC',stockOpt1Desc:'Extra 500 GC locked; remaining lock releases back to regular balance after 30 days.',
@@ -811,8 +832,8 @@ faq2q:'Is AI answering free?',faq2a:'Built-in AI: free users get 3 uses/day, PRO
 faq3q:'Which systems are supported?',faq3a:'Currently Windows 10 / 11 (x64) only. Mac and Linux versions are not yet released.',
 faq4q:'Is my data uploaded?',faq4a:'Survey answers and kick-out records are optionally uploaded for sharing. AI keys, personas and other sensitive content are stored locally and never uploaded.',
 faq5q:'What if I get banned by mistake?',faq5a:'Use the built-in "Email Assistant" to generate an appeal email, then send it to official support through the built-in browser.',
-faq6q:'How to report bugs or ideas?',faq6a:'Open the app → sidebar "Feedback" → jump to GitHub Issues. You can also upvote existing suggestions.',
-faq7q:'Can I transfer my license to a new PC?',faq7a:'Each license binds up to 2 devices. Contact admin@moonbazaar.de5.net to unbind.'}};
+faq6q:'How to report bugs or ideas?',faq6a:'Open the app → sidebar "Feedback", or submit directly on GitHub Issues (bug report / feature request templates). You can also upvote existing suggestions.',
+faq7q:'Can I transfer my license to a new PC?',faq7a:'Each license binds up to 2 devices. Contact admin@moonbazaar.de5.net to unbind.',faq8q:'Typing blocked for the first few seconds after launch?',faq8a:'Fixed in v1.0.12: the restore-tabs prompt no longer uses a blocking confirm() dialog; it is now a non-blocking bottom bar, so input works immediately.',faq9q:'How to download or update?',faq9a:'Download the latest installer from GitHub Releases, or use the mirror https://pan.moonbazaar.de5.net/market for China. The app also checks for updates automatically.',faq10q:'How to sponsor?',faq10a:'Visit https://ifdian.net/a/helper to support development. Sponsorship is optional and does not affect free features.'}};
 
 let L=localStorage.getItem('moonLang')||'zh';
 function setLang(lang){

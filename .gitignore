@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-*/
+build/
+release/
+out/
+*.exe
+*.msi
+*.blockmap
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+latest.yml
+builder-debug.yml
+builder-effective-config.yaml
+
+# Local env / secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+secrets.json
+wrangler.toml
+.dev.vars
+
+# Logs / temp / test residue
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+coverage/
+.nyc_output/
+*.tmp
+*.bak
+*.swp
+*~
+Thumbs.db
+Desktop.ini
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.code-workspace
