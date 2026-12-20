@@ -74,6 +74,8 @@ jobs:
         env:
           R2PAN_SYNC_TOKEN: ${{ secrets.R2PAN_SYNC_TOKEN }}
           PAN_BASE_URL: https://pan.moonbazaar.de5.net
+          # 自定义域位于 Cloudflare 挑战之后，GitHub Runner 走 workers.dev 调同步 API；对外直链仍统一为 pan.moonbazaar.de5.net
+          PAN_API_BASE: https://cloud-r2pan.1095370262.workers.dev
           UPDATE_ADMIN_TOKEN: ${{ secrets.UPDATE_ADMIN_TOKEN }}
           UPDATE_API_BASE: https://api.moonbazaar.de5.net
         run: |
