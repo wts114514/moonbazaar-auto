@@ -9,72 +9,88 @@ on:
         description: 'Tag to sync (leave blank for latest)'
         required: false
 
+permissions:
+  contents: write
+
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout sync script
+        uses: actions/checkout@v4
+
       - name: Resolve tag
         id: tag
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -n "${{ github.event.inputs.tag }}" ]; then
-            echo "tag=${{ github.event.inputs.tag }}" >> $GITHUB_OUTPUT
+            TAG="${{ github.event.inputs.tag }}"
           elif [ -n "${{ github.event.release.tag_name }}" ]; then
-            echo "tag=${{ github.event.release.tag_name }}" >> $GITHUB_OUTPUT
+            TAG="${{ github.event.release.tag_name }}"
           else
-            TAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName' -R ${{ github.repository }})
-            echo "tag=$TAG" >> $GITHUB_OUTPUT
+            TAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName' -R "${{ github.repository }}")
           fi
+          VERSION="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Resolved tag=$TAG version=$VERSION"
 
-      - name: Download release assets
+      - name: Download release assets (wait until uploaded)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p dist
-          gh release download ${{ steps.tag.outputs.tag }} --dir dist -R ${{ github.repository }}
+          TAG="${{ steps.tag.outputs.tag }}"
+          VERSION="${{ steps.tag.outputs.version }}"
+          ok=0
+          for i in $(seq 1 20); do
+            rm -rf dist && mkdir -p dist
+            if gh release download "$TAG" --dir dist -R "${{ github.repository }}" >/dev/null 2>&1 \
+              && [ -f "dist/MoonBazaarHelper-Setup-${VERSION}.exe" ] \
+              && [ -f "dist/MoonBazaarHelper-Portable-${VERSION}.exe" ]; then
+              ok=1
+              break
+            fi
+            echo "等待 release 产物上传完成 ($i/20)..."
+            sleep 15
+          done
+          if [ "$ok" != "1" ]; then
+            echo "::error::release 产物不完整（需要安装版 + 便携版）"
+            ls -la dist || true
+            exit 1
+          fi
           ls -la dist
 
-      - name: Upload to R2PAN
+      - name: Prepare release notes
         env:
-          SYNC_TOKEN: ${{ secrets.R2PAN_SYNC_TOKEN }}
-          PAN_URL: https://cloud-r2pan.1095370262.workers.dev
-          TAG: ${{ steps.tag.outputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cd dist
-          shopt -s nullglob
-          for f in *; do
-            [ -f "$f" ] || continue
-            echo "=== Uploading: $f ==="
+          TAG="${{ steps.tag.outputs.tag }}"
+          VERSION="${{ steps.tag.outputs.version }}"
+          mkdir -p generated
+          gh release view "$TAG" -R "${{ github.repository }}" --json body -q .body > "generated/RELEASE_NOTES-${VERSION}.md"
 
-            ENCODED_NAME=$(printf %s "$f" | python3 -c "import sys,urllib.parse; print(urllib.parse.quote(sys.stdin.read().strip()))")
-
-            RESP=$(curl -sS -X POST "$PAN_URL/api/sync/upload" \
-              -H "Authorization: Bearer $SYNC_TOKEN" \
-              -H "X-File-Name: $ENCODED_NAME" \
-              -H "Content-Type: application/octet-stream" \
-              --data-binary "@$f")
-            echo "Upload response: $RESP"
-
-            FILE_ID=$(echo "$RESP" | python3 -c "import sys,json; print(json.load(sys.stdin).get('id',''))")
-            if [ -z "$FILE_ID" ]; then
-              echo "ERROR: upload failed for $f"
-              exit 1
-            fi
-
-            PUBLISH_RESP=$(curl -sS -X POST "$PAN_URL/api/sync/publish" \
-              -H "Authorization: Bearer $SYNC_TOKEN" \
-              -H "Content-Type: application/json" \
-              -d "{\"file_id\":\"$FILE_ID\",\"market_title\":\"$f ($TAG)\",\"market_desc\":\"MoonBazaar 客户端 $TAG\"}")
-            echo "Publish response: $PUBLISH_RESP"
-          done
-
-      - name: Cleanup old versions
+      - name: Sync versioned release to pan (never overwrite history)
         env:
-          SYNC_TOKEN: ${{ secrets.R2PAN_SYNC_TOKEN }}
-          PAN_URL: https://cloud-r2pan.1095370262.workers.dev
+          R2PAN_SYNC_TOKEN: ${{ secrets.R2PAN_SYNC_TOKEN }}
+          PAN_BASE_URL: https://pan.moonbazaar.de5.net
+          UPDATE_ADMIN_TOKEN: ${{ secrets.UPDATE_ADMIN_TOKEN }}
+          UPDATE_API_BASE: https://api.moonbazaar.de5.net
         run: |
-          curl -sS -X POST "$PAN_URL/api/sync/cleanup" \
-            -H "Authorization: Bearer $SYNC_TOKEN" \
-            -H "Content-Type: application/json" \
-            -d '{"name_contains":"MoonBazaar","keep_recent":2}'
+          VERSION="${{ steps.tag.outputs.version }}"
+          node scripts/sync-pan-release.mjs \
+            --dist dist \
+            --version "$VERSION" \
+            --tag "${{ steps.tag.outputs.tag }}" \
+            --notes-file "generated/RELEASE_NOTES-${VERSION}.md" \
+            --manifest "generated/pan-manifest-${VERSION}.json" \
+            --latest-out "generated/latest.yml"
+
+      - name: Attach domestic latest.yml and pan manifest to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.tag.outputs.tag }}"
+          VERSION="${{ steps.tag.outputs.version }}"
+          gh release upload "$TAG" "generated/latest.yml" "generated/pan-manifest-${VERSION}.json" \
+            -R "${{ github.repository }}" --clobber

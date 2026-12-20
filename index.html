@@ -489,7 +489,7 @@ body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);p
 <!-- ============ Helper 宣传卡 ============ -->
 <section class="card helper-card">
 <h2 class="ct"><i class="fas fa-magic" style="color:var(--purple)"></i> <span data-i18n="helperTitle">MoonBazaar Helper 桌面助手</span><span class="helper-badge" id="helperVersion">v1.0.12</span></h2>
-<p class="helper-sub" data-i18n="helperSub">🎯 当前版本 v1.0.12 · Electron 桌面客户端。多标签浏览器 + AI 答题 + 答案模板，让问卷效率翻倍。</p>
+<p class="helper-sub" data-i18n="helperSub">🎯 当前版本 v1.0.15 · Electron 桌面客户端。多标签浏览器 + AI 答题 + 答案模板，让问卷效率翻倍。</p>
 
 <div class="helper-features">
   <div class="hf">
@@ -652,11 +652,11 @@ body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);p
   </details>
   <details class="faq-item">
     <summary><span data-i18n="faq8q">启动后前几秒不能打字？</span></summary>
-    <p data-i18n="faq8a">v1.0.12 已修复：旧版启动还原标签页时使用同步 confirm() 弹窗阻塞渲染线程并抢走焦点，现改为底部非阻塞提示条，启动即可输入。</p>
+    <p data-i18n="faq8a">v1.0.12 已修复启动阻塞；v1.0.15 新增 Windows 便携版（数据隔离在便携目录 data/），安装版自动更新优先走国内网盘直链，失败时提供非阻塞提示条与 GitHub 备用。</p>
   </details>
   <details class="faq-item">
     <summary><span data-i18n="faq9q">如何下载或更新？</span></summary>
-    <p data-i18n="faq9a">优先从 GitHub Releases 下载最新安装包，国内用户可访问网盘 https://pan.moonbazaar.de5.net/market；软件启动后也会自动检查更新。</p>
+    <p data-i18n="faq9a">安装版与便携版均可在 GitHub Releases 获取；国内用户可通过网盘 https://pan.moonbazaar.de5.net/market 下载，安装版自动更新优先使用国内直链（GitHub 仅作备用）。</p>
   </details>
   <details class="faq-item">
     <summary><span data-i18n="faq10q">如何赞助支持？</span></summary>
@@ -771,7 +771,7 @@ chatTitle:'加入我们的聊天室',chatDesc:'与其他用户交流经验、分
 refTitle:'推荐好友 · 赚取佣金',refSub:'分享你的专属邀请链接',refDesc:'好友赚积分，你获得 5% 佣金。受邀者额外获得 5% 加成。',copyBtn:'复制链接',
 resTitle:'帮助与资源',r1:'邮件模板',r2:'FAQ 中文',r3:'浏览器插件',r4:'教程文档',r5:'问卷教程',r6:'联系站长',r7:'聊天室',r8:'Helper 下载',r9:'国内网盘',
 stepTitle:'三步上手',s1:'注册',s1d:'邮箱免费创建账户',s2:'做任务',s2d:'完成问卷积分到账',s3:'兑换',s3d:'消耗积分换礼品',start:'开始赚取 Gascoin',ftTitle:'硬核任务平台',ftNote:'数据来自 MoonBazaar 官网，每小时自动更新',
-helperTitle:'MoonBazaar Helper 桌面助手',helperSub:'🎯 当前版本 v1.0.12 · Electron 桌面客户端。多标签浏览器 + AI 答题 + 答案模板，让问卷效率翻倍。',helperDownload:'立即下载（Windows 安装版）',helperSponsor:'爱发电赞助',helperPan:'国内镜像（网盘）',hm1:'Windows 10 / 11 (x64)',hm2:'约 75 MB',hm3:'完全免费，可选 PRO 卡密',hm4:'卡密最多绑定 2 台设备，可申请换绑',
+helperTitle:'MoonBazaar Helper 桌面助手',helperSub:'🎯 当前版本 v1.0.15 · Electron 桌面客户端。多标签浏览器 + AI 答题 + 答案模板，让问卷效率翻倍。',helperDownload:'立即下载（Windows 安装版）',helperSponsor:'爱发电赞助',helperPan:'国内镜像（网盘）',hm1:'Windows 10 / 11 (x64)',hm2:'约 75 MB',hm3:'完全免费，可选 PRO 卡密',hm4:'卡密最多绑定 2 台设备，可申请换绑',
 hf1:'AI 智能答题',hf1d:'选中题目文字，一键生成参考答案并插入输入框。支持内置云端 AI 与自备 API Key（智谱 GLM、DeepSeek、通义千问、Moonshot、OpenAI 等）。',
 hf2:'被踢记录共享',hf2d:'查询其他用户共享的被踢位置与问卷答案；做题被踢时可自动上传共享，帮大家避开雷区。',
 hf3:'答案模板库',hf3d:'保存常用答案（年龄、职业、收入等），答题时一键插入，比 AI 更快。支持导出/导入换设备。',
@@ -796,7 +796,7 @@ faq3q:'支持哪些系统？',faq3a:'目前只支持 Windows 10 / 11 (x64)，Mac
 faq4q:'数据会上传服务器吗？',faq4a:'问卷答案、被踢记录等可选上传用于共享。AI Key、人设等敏感内容全部本地存储，不上传服务器。',
 faq5q:'被误封了怎么办？',faq5a:'使用软件内置的"邮件助手"生成申诉邮件，通过内置浏览器登录后发送给官方客服，配合 FAQ 文档的模板效果更好。',
 faq6q:'怎么反馈 Bug 或建议？',faq6a:'打开软件 → 侧边栏"用户反馈"，或直接到 GitHub Issues 提交（支持 Bug 模板与功能建议模板），也可以在投票榜给其他建议点 👍。',
-faq7q:'换电脑后卡密能转移吗？',faq7a:'每张卡密最多绑定 2 台设备，换设备请联系 admin@moonbazaar.de5.net 申请解绑。',faq8q:'启动后前几秒不能打字？',faq8a:'v1.0.12 已修复：旧版启动还原标签页时使用同步 confirm() 弹窗阻塞渲染线程并抢走焦点，现改为底部非阻塞提示条，启动即可输入。',faq9q:'如何下载或更新？',faq9a:'优先从 GitHub Releases 下载最新安装包，国内用户可访问网盘 https://pan.moonbazaar.de5.net/market；软件启动后也会自动检查更新。',faq10q:'如何赞助支持？',faq10a:'访问爱发电 https://ifdian.net/a/helper 支持开发，赞助完全自愿。'
+faq7q:'换电脑后卡密能转移吗？',faq7a:'每张卡密最多绑定 2 台设备，换设备请联系 admin@moonbazaar.de5.net 申请解绑。',faq8q:'启动后前几秒不能打字？',faq8a:'v1.0.12 已修复启动阻塞；v1.0.15 新增 Windows 便携版（数据隔离在便携目录 data/），安装版自动更新优先走国内网盘直链，失败时提供非阻塞提示条与 GitHub 备用。',faq9q:'如何下载或更新？',faq9a:'安装版与便携版均可在 GitHub Releases 获取；国内用户可通过网盘 https://pan.moonbazaar.de5.net/market 下载，安装版自动更新优先使用国内直链（GitHub 仅作备用）。',faq10q:'如何赞助支持？',faq10a:'访问爱发电 https://ifdian.net/a/helper 支持开发，赞助完全自愿。'
 },
 en:{nav1:'📧 Emails',nav2:'❓ FAQ CN',nav4:'🔧 Plugin',nav5:'📖 Tutorial',nav6:'📮 Contact',nav7:'💬 Chat',nav8:'📥 Download',nav9:'📦 Pan',nav10:'❤️ Sponsor',
 welcome:'Welcome to MoonBazaar',intro:'MoonBazaar is a <strong>reward task platform</strong>. Earn <strong>Gascoin</strong> by completing surveys, redeem for gift cards, Steam balance, cash and more.',badge1:'🏆 Weekly Prize 200 GC',badge2:'⭐ Referral Bonus 5%',
@@ -833,7 +833,7 @@ faq3q:'Which systems are supported?',faq3a:'Currently Windows 10 / 11 (x64) only
 faq4q:'Is my data uploaded?',faq4a:'Survey answers and kick-out records are optionally uploaded for sharing. AI keys, personas and other sensitive content are stored locally and never uploaded.',
 faq5q:'What if I get banned by mistake?',faq5a:'Use the built-in "Email Assistant" to generate an appeal email, then send it to official support through the built-in browser.',
 faq6q:'How to report bugs or ideas?',faq6a:'Open the app → sidebar "Feedback", or submit directly on GitHub Issues (bug report / feature request templates). You can also upvote existing suggestions.',
-faq7q:'Can I transfer my license to a new PC?',faq7a:'Each license binds up to 2 devices. Contact admin@moonbazaar.de5.net to unbind.',faq8q:'Typing blocked for the first few seconds after launch?',faq8a:'Fixed in v1.0.12: the restore-tabs prompt no longer uses a blocking confirm() dialog; it is now a non-blocking bottom bar, so input works immediately.',faq9q:'How to download or update?',faq9a:'Download the latest installer from GitHub Releases, or use the mirror https://pan.moonbazaar.de5.net/market for China. The app also checks for updates automatically.',faq10q:'How to sponsor?',faq10a:'Visit https://ifdian.net/a/helper to support development. Sponsorship is optional and does not affect free features.'}};
+faq7q:'Can I transfer my license to a new PC?',faq7a:'Each license binds up to 2 devices. Contact admin@moonbazaar.de5.net to unbind.',faq8q:'Typing blocked for the first few seconds after launch?',faq8a:'Fixed in v1.0.12: the restore-tabs prompt no longer uses a blocking confirm() dialog; it is now a non-blocking bottom bar, so input works immediately.',faq9q:'How to download or update?',faq9a:'Download the installer or portable edition from GitHub Releases, or use the mirror https://pan.moonbazaar.de5.net/market for China. The installer updates from the domestic mirror first, with GitHub only as a fallback.',faq10q:'How to sponsor?',faq10a:'Visit https://ifdian.net/a/helper to support development. Sponsorship is optional and does not affect free features.'}};
 
 let L=localStorage.getItem('moonLang')||'zh';
 function setLang(lang){
