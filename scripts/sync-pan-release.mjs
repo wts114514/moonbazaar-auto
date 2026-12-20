@@ -189,7 +189,7 @@ async function uploadV2(base, token, version, item) {
   return { name: item.name, url: j.url || `${base}/update/${version}/${encodeURIComponent(item.name)}`, size: j.size ?? item.buf.length };
 }
 
-async function uploadLegacy(base, token, version, item) {
+async function uploadLegacy(base, token, version, item, publicBase = base) {
   const up = await requestWithRetry(`${base}/api/sync/upload`, () => ({
     method: 'POST',
     headers: {
@@ -217,7 +217,7 @@ async function uploadLegacy(base, token, version, item) {
   let pj;
   try { pj = JSON.parse(pubText); } catch { throw new Error(`发布 ${item.name} 响应非 JSON (HTTP ${pub.status})`); }
   if (!pub.ok || !pj.ok || !pj.url) throw new Error(`发布 ${item.name} 失败 (HTTP ${pub.status}): ${pubText.slice(0, 300)}`);
-  const directUrl = `${base}${pj.url}/download`;
+  const directUrl = `${publicBase}${pj.url}/download`;
   return { name: item.name, fileId: j.id, shareId: pj.id, shareUrl: pj.url, url: directUrl, size: j.size ?? item.buf.length };
 }
 
@@ -256,9 +256,12 @@ async function notifyAdmin(info) {
 export async function syncRelease(opts) {
   const {
     distDir, version, tag = `v${version}`, notesFile, manifestPath, latestOut,
-    base = process.env.PAN_BASE_URL || PAN_BASE_DEFAULT, token = process.env.R2PAN_SYNC_TOKEN,
+    base = process.env.PAN_BASE_URL || PAN_BASE_DEFAULT, apiBase: rawApiBase = process.env.PAN_API_BASE || '',
+    token = process.env.R2PAN_SYNC_TOKEN,
     checkOnly = false,
   } = opts;
+  const apiBase = String(rawApiBase || base).replace(/\/+$/, '');
+  const publicBase = String(base).replace(/\/+$/, '');
   if (!checkOnly && !token) throw new Error('缺少环境变量 R2PAN_SYNC_TOKEN');
   if (!fs.existsSync(distDir)) throw new Error(`dist 目录不存在: ${distDir}`);
 
@@ -268,22 +271,22 @@ export async function syncRelease(opts) {
   const installerSha512 = sha512Base64(installerBuf);
   const installerSize = installerBuf.length;
 
-  const capabilities = checkOnly ? { api: 2, versionedDirectories: true } : await detectPanCapabilities(base);
+  const capabilities = checkOnly ? { api: 2, versionedDirectories: true } : await detectPanCapabilities(apiBase);
   const mode = capabilities ? 'v2-versioned-directory' : 'legacy-upload-publish';
-  console.log(`[pan-sync] version=${version} tag=${tag} mode=${mode} base=${base}`);
+  console.log(`[pan-sync] version=${version} tag=${tag} mode=${mode} base=${publicBase} api=${apiBase}`);
   console.log(`[pan-sync] installer=${art.installer.name} size=${installerSize} sha256=${installerSha256} sha512=${installerSha512}`);
 
   if (checkOnly) {
     const yml = buildLatestYml({
       version, installerName: art.installer.name,
-      installerUrl: `${base}/update/${version}/${encodeURIComponent(art.installer.name)}`,
+      installerUrl: `${publicBase}/update/${version}/${encodeURIComponent(art.installer.name)}`,
       size: installerSize, sha512: installerSha512, releaseDate: new Date().toISOString(),
     });
     const check = validateLatestYmlText(yml, { version, installerSha512, installerSize });
     if (!check.ok) throw new Error('latest.yml 校验失败: ' + check.errors.join(', '));
     console.log('[pan-sync] check-only 通过（未上传）');
     return { version, tag, mode: 'check-only', latestYml: yml, files: {
-      installer: { name: art.installer.name, url: `${base}/update/${version}/${art.installer.name}`, size: installerSize, sha256: installerSha256, sha512: installerSha512 },
+      installer: { name: art.installer.name, url: `${publicBase}/update/${version}/${art.installer.name}`, size: installerSize, sha256: installerSha256, sha512: installerSha512 },
       aliases: art.aliases.map(a => ({ name: a.name, size: a.buf.length, sha256: sha256(a.buf) })),
       portable: { name: art.portable.name, size: art.portable.buf.length, sha256: sha256(art.portable.buf) },
       notes: { name: art.notes.name, size: art.notes.buf.length },
@@ -291,7 +294,7 @@ export async function syncRelease(opts) {
   }
 
   const manifest = {
-    version, tag, base, mode,
+    version, tag, base: publicBase, apiBase, mode,
     generatedAt: new Date().toISOString(),
     installer: { name: art.installer.name, size: installerSize, sha256: installerSha256, sha512: installerSha512 },
     aliases: [],
@@ -307,21 +310,22 @@ export async function syncRelease(opts) {
 
   if (mode === 'v2-versioned-directory') {
     // 禁止覆盖历史版本目录：若版本目录已存在任一安装包（含已定版），直接拒绝
-    const probe = await fetchWithTimeout(`${base}/update/${version}/${encodeURIComponent(art.installer.name)}`, { method: 'HEAD' }, 10000);
+    const probe = await fetchWithTimeout(`${apiBase}/update/${version}/${encodeURIComponent(art.installer.name)}`, { method: 'HEAD' }, 10000);
     if (probe.status === 200) throw new Error(`版本目录 ${version} 已存在历史产物，禁止覆盖`);
     for (const item of uploadOrder) {
-      const r = await uploadV2(base, token, version, item);
-      if (item.role === 'installer') { installerUrl = r.url; manifest.installer.url = r.url; }
-      else if (item.role === 'alias') manifest.aliases.push({ name: item.name, url: r.url, size: r.size, sha256: sha256(item.buf) });
-      else if (item.role === 'portable') { portableUrl = r.url; manifest.portable.url = r.url; }
-      else if (item.role === 'notes') manifest.notes.url = r.url;
-      console.log(`[pan-sync] uploaded ${item.name} -> ${r.url}`);
+      const r = await uploadV2(apiBase, token, version, item);
+      const publicUrl = `${publicBase}/update/${version}/${encodeURIComponent(item.name)}`;
+      if (item.role === 'installer') { installerUrl = publicUrl; manifest.installer.url = publicUrl; }
+      else if (item.role === 'alias') manifest.aliases.push({ name: item.name, url: publicUrl, size: r.size, sha256: sha256(item.buf) });
+      else if (item.role === 'portable') { portableUrl = publicUrl; manifest.portable.url = publicUrl; }
+      else if (item.role === 'notes') manifest.notes.url = publicUrl;
+      console.log(`[pan-sync] uploaded ${item.name} -> ${publicUrl}`);
     }
   } else {
     for (const item of uploadOrder) {
-      const r = await uploadLegacy(base, token, version, item);
-      // 仅对关键产物做一次 HEAD 直链校验，避免同一 IP 触发网盘重复下载统计
-      if (item.role === 'installer' || item.role === 'portable') await verifyRemoteHead(r.url, r.size);
+      const r = await uploadLegacy(apiBase, token, version, item, publicBase);
+      // 仅对关键产物做一次 HEAD 直链校验（走 API 域避免自定义域 CDN 挑战），避免同一 IP 触发重复下载统计
+      if (item.role === 'installer' || item.role === 'portable') await verifyRemoteHead(`${apiBase}${r.shareUrl}/download`, r.size);
       if (item.role === 'installer') { installerUrl = r.url; manifest.installer.url = r.url; manifest.installer.shareUrl = r.shareUrl; manifest.installer.fileId = r.fileId; manifest.installer.verified = true; }
       else if (item.role === 'alias') manifest.aliases.push({ name: item.name, url: r.url, shareUrl: r.shareUrl, size: r.size, sha256: sha256(item.buf), verified: false });
       else if (item.role === 'portable') { portableUrl = r.url; manifest.portable.url = r.url; manifest.portable.shareUrl = r.shareUrl; manifest.portable.verified = true; }
@@ -341,21 +345,20 @@ export async function syncRelease(opts) {
   let latestYmlUrl;
   if (mode === 'v2-versioned-directory') {
     const ymlItem = { role: 'latest-yml', name: 'latest.yml', buf: Buffer.from(latestYml, 'utf8') };
-    const r = await uploadV2(base, token, version, ymlItem);
-    latestYmlUrl = r.url;
-    const fin = await requestWithRetry(`${base}/api/sync/update/latest`, () => ({
+    await uploadV2(apiBase, token, version, ymlItem);
+    const fin = await requestWithRetry(`${apiBase}/api/sync/update/latest`, () => ({
       method: 'POST',
       headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
       body: JSON.stringify({ version, latestYml }),
     }), { timeoutMs: 30000 });
     const finText = await fin.text();
     if (!fin.ok) throw new Error(`更新 latest.yml 失败 (HTTP ${fin.status}): ${finText.slice(0, 300)}`);
-    latestYmlUrl = `${base}/update/latest.yml`;
+    latestYmlUrl = `${publicBase}/update/latest.yml`;
   } else {
     const ymlItem = { role: 'latest-yml', name: 'latest.yml', buf: Buffer.from(latestYml, 'utf8') };
-    const r = await uploadLegacy(base, token, version, ymlItem);
+    const r = await uploadLegacy(apiBase, token, version, ymlItem, publicBase);
     latestYmlUrl = r.url;
-    await verifyRemoteHead(r.url, r.size);
+    await verifyRemoteHead(`${apiBase}${r.shareUrl}/download`, r.size);
   }
   manifest.latestYml = { name: 'latest.yml', url: latestYmlUrl, size: Buffer.byteLength(latestYml), sha256: sha256(Buffer.from(latestYml, 'utf8')), content: latestYml };
 
@@ -395,6 +398,7 @@ async function main() {
     manifestPath: args.manifest ? path.resolve(args.manifest) : undefined,
     latestOut: args['latest-out'] ? path.resolve(args['latest-out']) : undefined,
     base: args.base || process.env.PAN_BASE_URL || PAN_BASE_DEFAULT,
+    apiBase: args['api-base'] || process.env.PAN_API_BASE || '',
     token: process.env.R2PAN_SYNC_TOKEN,
     checkOnly: !!args['check-only'],
   });
