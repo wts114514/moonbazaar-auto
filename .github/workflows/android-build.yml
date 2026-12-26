@@ -102,6 +102,9 @@ jobs:
       - name: Verify signature (v2/v3) and generate SHA-256 manifest
         shell: bash
         working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
           apksigner="$(find "${ANDROID_SDK_ROOT}/build-tools" -name apksigner -type f | sort -V | tail -1)"
@@ -117,7 +120,7 @@ jobs:
           done
           CERT=$("$apksigner" verify --print-certs apk-out/app-arm64-release.apk 2>/dev/null | grep 'Signer #1 certificate SHA-256 digest:' | head -1 | awk '{print $NF}')
           if [ -z "$CERT" ]; then
-            CERT=$(keytool -list -v -keystore ci-release.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias moonbazaar | grep 'SHA256:' | head -1 | awk '{print $2}')
+            CERT=$(keytool -list -v -keystore ci-release.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | grep 'SHA256:' | head -1 | awk '{print $2}')
           fi
           EXPECTED="6E:9E:81:EC:6C:A6:0D:85:0A:A4:9F:02:82:B5:0E:C6:1B:6D:A9:ED:9E:E0:46:9F:22:E9:E5:DC:DC:36:51:6B"
           [ "$(echo "$CERT" | tr -d ':' | tr '[:lower:]' '[:upper:]')" = "$(echo "$EXPECTED" | tr -d ':' | tr '[:lower:]' '[:upper:]')" ] || {
@@ -145,5 +148,5 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: MoonBazaar Helper ${{ github.ref_name }}
-          files: apk-out/*
+          files: android/apk-out/*
           generate_release_notes: true
