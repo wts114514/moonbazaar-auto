@@ -240,7 +240,7 @@ object SiteApi {
 
     // ===== 主页 =====
 
-    /** 主页信息：账户页 HTML（账号资料）+ 提现页 HTML（余额）+ 问卷接口（质量分/地区）。 */
+    /** 主页信息：账户页 HTML（账号资料）+ 提现页 HTML（余额）+ 问卷接口（地区）。 */
     fun home(cookies: String): Pair<SiteHome?, String> {
         if (cookies.isBlank()) return Pair(null, "官网登录态已失效，请重新登录后再试")
         val (accHtml, accErr) = get(AppConfig.SITE_ACCOUNT_URL, cookies, json = false)
@@ -261,7 +261,7 @@ object SiteApi {
             val o = MoonRepository.parseSiteJson(surveyBody)
             if (o != null) {
                 home = home.copy(countryCode = o.optString("country_code"))
-                // 旧字段（含质量分类字段）一律忽略，不展示
+                // 旧接口字段一律忽略，仅展示地区
             }
         }
         if (home.uid.isBlank() && home.username.isBlank()) {

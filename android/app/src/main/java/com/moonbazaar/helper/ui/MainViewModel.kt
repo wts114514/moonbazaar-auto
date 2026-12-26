@@ -453,7 +453,7 @@ class MainViewModel : ViewModel() {
         if (!hasAccount()) return
         _home.value = _home.value.copy(loading = true, loadingStage = HomeLoadingStage.SESSION)
         launchInAccountScope { generation ->
-            // 官网只读：账户页 HTML（资料）+ 提现页 HTML（余额）+ 问卷接口（质量分/地区）
+            // 官网只读：账户页 HTML（资料）+ 提现页 HTML（余额）+ 问卷接口（地区）
             SiteRefresh.refreshIfStale()
             if (!isCurrentScope(generation)) return@launchInAccountScope
             _home.value = _home.value.copy(loadingStage = HomeLoadingStage.ACCOUNT)
