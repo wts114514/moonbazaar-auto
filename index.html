@@ -393,10 +393,6 @@ body{
       <p>GitHub Releases 与网盘均可下载；自动更新优先走国内网盘直链（/update/latest.yml），失败时提供非阻塞提示（网盘直链 / GitHub 备用 / 重试），同时支持多渠道检测。</p>
     </details>
     <details class="faq-item">
-      <summary>后台邮件回复是怎么工作的？</summary>
-      <p>外部发信到 admin@moonbazaar.de5.net 后由 Worker 存入 R2，可在隐藏后台查看并回复；回复发信走 Brevo，并支持拉黑发件人静默丢弃。</p>
-    </details>
-    <details class="faq-item">
       <summary>如何赞助支持？</summary>
       <p>访问爱发电 <a href="https://ifdian.net/a/helper" target="_blank" rel="noopener">https://ifdian.net/a/helper</a> 支持开发，赞助完全自愿，不影响免费功能使用。</p>
     </details>
@@ -619,15 +615,6 @@ async function checkLatestVersion(){
       body = j.body || '';
     }
   }catch(e){}
-
-  if(!latest || latest === fallback){
-    try{
-      const r = await fetch('https://api.moonbazaar.de5.net/api/version', { cache:'no-store' });
-      if(r.ok){
-        const j = await r.json();
-        if(j.version) latest = String(j.version).replace(/^v/, '');
-      }
-    }catch(e){}
   }
 
   if(latest){

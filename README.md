@@ -6,6 +6,16 @@ MoonBazaar 问卷平台的 Windows 桌面辅助工具（Electron）。内置多�
 
 ---
 
+## 开源仓库
+
+可公开的壳、UI 与示例模块已开源至 [wts114514/moonbazaar-helper](https://github.com/wts114514/moonbazaar-helper)。
+
+**闭源部分**包括：Cloudflare Worker 与私有后台、核心答题注入脚本、卡密/签名/验签算法、自动更新同步密钥、IMAP/POP3/Exchange 邮件凭据处理、运行时完整性私有基线与 Fuses 配置、真实密钥/令牌/私有地址、安装包与 `latest.yml`。
+
+> **品牌与商标声明**：代码按 [MIT](https://github.com/wts114514/moonbazaar-helper/blob/main/LICENSE) 开源，但 “MoonBazaar”“MoonBazaar Helper”“泓祈”等名称、Logo、图标、官方域名与发布渠道标识归作者保留；未经书面许可，不得将修改版/衍生版以相同或易混淆名称发布、冒充官方、用于商业分发或作为官方安装包分发；二次分发必须保留声明并明确标注非官方修改版。详见 [TRADEMARK.md](https://github.com/wts114514/moonbazaar-helper/blob/main/TRADEMARK.md)。
+
+---
+
 ## 软件简介
 
 MoonBazaar Helper 是一个面向 MoonBazaar 问卷用户的桌面客户端，基于 Electron 构建，支持 Windows 10 / 11（x64）。软件将问卷站点嵌入多标签浏览器，并在页面内注入轻量的辅助工具（AI 答题、答案模板、被踢记录上传等），同时提供设置、人设、主题、成就、历史记录等桌面端能力。
