@@ -1,0 +1,149 @@
+name: Build MoonBazaar Helper Android (debug + release APK)
+
+# 独立 Android 版本号（VERSION_NAME=1.0.1，tag android-v1.0.1），与桌面端 v1.0.x 完全隔离。
+# 正式签名：必须使用 Secrets 中的 ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /
+# ANDROID_KEY_ALIAS=moonbazaar / ANDROID_KEY_PASSWORD；缺失时直接失败，绝不生成 demo 包。
+on:
+  push:
+    branches: [main]
+    tags: ['android-v*']
+  workflow_dispatch:
+    inputs:
+      integrity_check:
+        description: 是否启用签名指纹完整性校验
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Enter Android project
+        run: echo "Android source lives in android/"
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
+          accept-android-sdk-licenses: 'true'
+          log-accepted-android-sdk-licenses: 'false'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Prepare official signing keystore (no demo fallback)
+        id: signing
+        working-directory: android
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          MISSING=0
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::缺少 Secret ANDROID_KEYSTORE_BASE64"; MISSING=1; }
+          [ -n "$KEYSTORE_PASSWORD" ] || { echo "::error::缺少 Secret ANDROID_KEYSTORE_PASSWORD"; MISSING=1; }
+          [ -n "$KEY_ALIAS" ] || { echo "::error::缺少 Secret ANDROID_KEY_ALIAS"; MISSING=1; }
+          [ -n "$KEY_PASSWORD" ] || { echo "::error::缺少 Secret ANDROID_KEY_PASSWORD"; MISSING=1; }
+          if [ "$MISSING" -ne 0 ]; then exit 1; fi
+          if [ "$KEY_ALIAS" != "moonbazaar" ]; then
+            echo "::error::ANDROID_KEY_ALIAS 必须为 moonbazaar，当前为 $KEY_ALIAS"; exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > ci-release.jks
+          {
+            echo "storeFile=$PWD/ci-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+          CERT=$(keytool -list -v -keystore ci-release.jks -storepass "$KEYSTORE_PASSWORD" \
+            -alias "$KEY_ALIAS" | grep 'SHA256:' | head -1 | awk '{print $2}')
+          EXPECTED="6E:9E:81:EC:6C:A6:0D:85:0A:A4:9F:02:82:B5:0E:C6:1B:6D:A9:ED:9E:E0:46:9F:22:E9:E5:DC:DC:36:51:6B"
+          NORM_CERT=$(echo "$CERT" | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          NORM_EXP=$(echo "$EXPECTED" | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          if [ "$NORM_CERT" != "$NORM_EXP" ]; then
+            echo "::error::签名证书指纹不匹配：期望 $EXPECTED，实际 $CERT"; exit 1
+          fi
+          echo "cert_sha256=$CERT" >> "$GITHUB_OUTPUT"
+          echo "signing_cert_sha256=$CERT"
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleArm64Debug --no-configuration-cache --stacktrace
+
+      - name: Build release APK (R8 + shrinkResources + v2/v3 official signing)
+        env:
+          INTEGRITY_CHECK: ${{ github.event.inputs.integrity_check || 'true' }}
+        run: |
+          ./gradlew assembleArm64Release \
+            -PsignMode=custom \
+            -PversionCode=101 \
+            -PintegrityCheck="$INTEGRITY_CHECK" \
+            --no-configuration-cache --stacktrace
+
+      - name: Verify signature (v2/v3) and generate SHA-256 manifest
+        shell: bash
+        working-directory: android
+        run: |
+          set -euo pipefail
+          apksigner="$(find "${ANDROID_SDK_ROOT}/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          mkdir -p apk-out
+          for apk in $(find app/build/outputs/apk -name '*.apk' -type f); do
+            cp "$apk" apk-out/
+          done
+          : > apk-out/SHA256SUMS.txt
+          for apk in apk-out/*.apk; do
+            echo "== $apk"
+            "$apksigner" verify --verbose --print-certs "$apk" | grep -E 'Verified using|Signer #1 certificate SHA-256' | head -6
+            sha256sum "$apk" >> apk-out/SHA256SUMS.txt
+          done
+          CERT=$("$apksigner" verify --print-certs apk-out/app-arm64-release.apk 2>/dev/null | grep 'Signer #1 certificate SHA-256 digest:' | head -1 | awk '{print $NF}')
+          if [ -z "$CERT" ]; then
+            CERT=$(keytool -list -v -keystore ci-release.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias moonbazaar | grep 'SHA256:' | head -1 | awk '{print $2}')
+          fi
+          EXPECTED="6E:9E:81:EC:6C:A6:0D:85:0A:A4:9F:02:82:B5:0E:C6:1B:6D:A9:ED:9E:E0:46:9F:22:E9:E5:DC:DC:36:51:6B"
+          [ "$(echo "$CERT" | tr -d ':' | tr '[:lower:]' '[:upper:]')" = "$(echo "$EXPECTED" | tr -d ':' | tr '[:lower:]' '[:upper:]')" ] || {
+            echo "::error::发布 APK 签名指纹与官方不一致"; exit 1
+          }
+          {
+            echo "android_version=1.0.1"
+            echo "package=com.moonbazaar.helper"
+            echo "signing_cert_sha256=$CERT"
+          } > apk-out/MANIFEST.txt
+          cat apk-out/MANIFEST.txt
+          cat apk-out/SHA256SUMS.txt
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: moonbazaar-helper-android-${{ github.run_number }}
+          path: android/apk-out/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish Android-only Release
+        if: startsWith(github.ref, 'refs/tags/android-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: MoonBazaar Helper ${{ github.ref_name }}
+          files: apk-out/*
+          generate_release_notes: true
