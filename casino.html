@@ -8,7 +8,7 @@
 :root{--bg:#f0f8ff;--bgc:#fff;--txt:#154963;--txt2:#595857;--acc:#2993c7;--bd:#154963;--sh:#154963;--green:#28a745;--red:#dc3545;--gold:#f1c40f}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,'Microsoft YaHei',sans-serif;background:var(--bg);color:var(--txt);padding:20px;min-height:100vh}
-.wrap{max-width:920px;margin:0 auto}
+.wrap{max-width:960px;margin:0 auto}
 .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px}
 .topbar a{color:var(--acc);font-weight:700;text-decoration:none}
 .balance-box{background:var(--bgc);border:2px solid var(--bd);box-shadow:3px 3px 0 var(--sh);padding:8px 14px;font-weight:700}
@@ -25,7 +25,7 @@ body{font-family:system-ui,'Microsoft YaHei',sans-serif;background:var(--bg);col
 .big-btn{display:block;margin:0 auto 14px;background:#124b68;color:#fff;border:2px solid #000;box-shadow:4px 4px 0 #000;padding:12px 34px;font-weight:800;font-size:1rem;cursor:pointer}
 .big-btn:disabled{opacity:.55;cursor:not-allowed}
 .big-btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 #000}
-.rule-line{max-width:360px;margin:0 auto;font-size:.85rem;font-weight:600;color:var(--txt2);line-height:1.8}
+.rule-line{max-width:380px;margin:0 auto;font-size:.85rem;font-weight:600;color:var(--txt2);line-height:1.8}
 .rule-line .ok{color:var(--green)} .rule-line .no{color:var(--red)}
 .multi-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}
 .mbox{border:2px solid var(--bd);background:#f8fcff;box-shadow:3px 3px 0 var(--sh);padding:12px;text-align:center}
@@ -35,11 +35,14 @@ body{font-family:system-ui,'Microsoft YaHei',sans-serif;background:var(--bg);col
 .progress-bar{height:16px;border:2px solid var(--bd);background:#fff;margin-bottom:16px}
 .progress-fill{height:100%;background:var(--green);width:97%;transition:width .3s}
 .slots{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;margin-bottom:18px}
-.slot{aspect-ratio:1/1;border:2px solid var(--bd);background:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;color:#aaa;box-shadow:2px 2px 0 var(--sh)}
+.slot{aspect-ratio:1/1;border:2px solid var(--bd);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:#aaa;box-shadow:2px 2px 0 var(--sh);position:relative;overflow:hidden}
 .slot.occupied{background:#1f86c0;color:#fff;border-color:#0d4f74}
 .slot.me{background:#28a745;color:#fff;border-color:#0d4f74}
-.result-msg{text-align:center;font-weight:800;font-size:1.05rem;min-height:26px;margin-top:10px;color:var(--bd)}
-@media(max-width:640px){.slots{grid-template-columns:repeat(6,1fr)}.multi-grid3{grid-template-columns:1fr}}
+.slot .amt{font-family:'Orbitron';font-size:11px;font-weight:700;margin-top:2px}
+.slot .crown{position:absolute;top:1px;right:2px;font-size:10px}
+.result-msg{text-align:center;font-weight:800;font-size:1rem;min-height:26px;margin-top:10px;color:var(--bd);line-height:1.6}
+.dist-summary{font-size:.82rem;color:var(--txt2);font-weight:600;text-align:center;margin-top:6px}
+@media(max-width:680px){.slots{grid-template-columns:repeat(6,1fr)}.multi-grid3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -49,7 +52,6 @@ body{font-family:system-ui,'Microsoft YaHei',sans-serif;background:var(--bg);col
     <div class="balance-box">当前余额：<b id="balance">50</b> GC <button onclick="resetBalance()" style="margin-left:8px;cursor:pointer">重置 50</button></div>
   </div>
 
-  <!-- 命运转盘 单人 -->
   <section class="card">
     <h2>◎ 命运转盘 (单人)</h2>
     <div class="box-inner">
@@ -67,10 +69,9 @@ body{font-family:system-ui,'Microsoft YaHei',sans-serif;background:var(--bg);col
     </div>
   </section>
 
-  <!-- 即时幸运房间 多人 -->
   <section class="card">
-    <h2>👥 即时幸运房间 (多人)</h2>
-    <div class="sub">人数满员后立即自动开奖</div>
+    <h2>👥 即时幸运房间 (多人 · 36人随机分奖池)</h2>
+    <div class="sub">人数满 36 后自动开奖：180 GC 随机分给 36 人，有人多、有人少</div>
     <div class="box-inner">
       <div class="multi-grid3">
         <div class="mbox"><small>入场费</small><b>5 GC</b></div>
@@ -85,28 +86,40 @@ body{font-family:system-ui,'Microsoft YaHei',sans-serif;background:var(--bg);col
       <div class="slots" id="mSlots"></div>
       <button class="big-btn" id="joinBtn" onclick="joinRoom()">加入房间 (5 GC) · 成为第 36 人</button>
       <div class="result-msg" id="multiMsg"></div>
+      <div class="dist-summary" id="distSummary"></div>
     </div>
   </section>
 </div>
 
 <script>
 let balance = Number(localStorage.getItem('mb_casino_gc') ?? 50);
-let winRate = 51; // 单人当前赢率
-let roomFull = false;
+let winRate = 51;
+let roomState = 'waiting'; // waiting | opening | done
 let playingSingle = false;
-let playingMulti = false;
 
 const $ = id => document.getElementById(id);
 
-function saveBalance(){ localStorage.setItem('mb_casino_gc', balance); $('balance').textContent = balance.toFixed(2); }
-function resetBalance(){ balance = 50; saveBalance(); winRate = 51; updateRates(); $('singleMsg').textContent='已重置为 50 GC'; $('multiMsg').textContent=''; resetRoom(); }
-function updateRates(){
-  $('winRate').textContent = winRate + '%';
-  $('loseRate').textContent = (100 - winRate) + '%';
+// 加密真随机工具
+function randInt(min, max){
+  const range = max - min + 1;
+  const buf = new Uint32Array(1);
+  const limit = Math.floor(4294967296 / range) * range;
+  let x;
+  do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= limit);
+  return min + (x % range);
 }
+function randFloat(){
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return buf[0] / 4294967296;
+}
+
+function saveBalance(){ localStorage.setItem('mb_casino_gc', balance); $('balance').textContent = balance.toFixed(2); }
+function resetBalance(){ balance = 50; winRate = 51; saveBalance(); updateRates(); $('singleMsg').textContent='已重置为 50 GC'; resetRoom(); }
+function updateRates(){ $('winRate').textContent = winRate + '%'; $('loseRate').textContent = (100 - winRate) + '%'; }
 saveBalance(); updateRates();
 
-/* ========== 单人命运转盘 ========== */
+/* 单人转盘 */
 function playSingle(){
   if(playingSingle) return;
   const cost = 10;
@@ -118,26 +131,25 @@ function playSingle(){
 
   const rollTimer = setInterval(()=>{
     const syms = ['？','✔','✖','7','★','?'];
-    $('singleDisplay').textContent = syms[Math.floor(Math.random()*syms.length)];
+    $('singleDisplay').textContent = syms[randInt(0, syms.length - 1)];
   }, 80);
 
   setTimeout(()=>{
     clearInterval(rollTimer);
-    const win = Math.random() * 100 < winRate;
+    const win = randFloat() * 100 < winRate;
     if(win){
-      const gain = Math.floor(12 + Math.random() * (180 - 12 + 1));
+      const gain = randInt(12, 180);
       balance += gain;
-      // 难度增加：赢率下降，最低 10%
       winRate = Math.max(10, winRate - 4);
       $('singleDisplay').textContent = '+' + gain + ' GC';
       $('singleMsg').textContent = `🎉 赢了 ${gain} GC！下次赢率降为 ${winRate}%`;
     }else{
-      const lose = Math.floor(10 + Math.random() * (240 - 10 + 1));
+      const lose = randInt(10, 240);
       const actualLose = Math.min(balance, lose);
       balance -= actualLose;
       winRate = 51;
       $('singleDisplay').textContent = '-' + actualLose + ' GC';
-      $('singleMsg').textContent = `💥 输了 ${actualLose} GC（理论 ${lose}），几率已重置为 51%`;
+      $('singleMsg').textContent = `💥 输了 ${actualLose} GC（抽中 ${lose}），几率已重置为 51%`;
     }
     saveBalance(); updateRates();
     playingSingle = false;
@@ -145,21 +157,55 @@ function playSingle(){
   }, 1200);
 }
 
-/* ========== 多人 35/36 即时幸运房间 ========== */
-function renderSlots(meJoined=false){
-  const total = 36;
-  const occupied = meJoined ? 36 : 35;
+/* 多人 36 人随机分奖池 */
+function distributePool(totalGC, count){
+  const totalCents = Math.round(totalGC * 100);
+  const weights = [];
+  let sum = 0;
+  for(let i = 0; i < count; i++){
+    // 指数分布权重，让差距明显：有人几毛，有人几十 GC
+    const u = Math.max(1e-7, randFloat());
+    const w = -Math.log(u);
+    weights.push(w);
+    sum += w;
+  }
+  const cents = weights.map(w => Math.floor((w / sum) * totalCents));
+  let rem = totalCents - cents.reduce((a, b) => a + b, 0);
+  while(rem > 0){
+    cents[randInt(0, count - 1)]++;
+    rem--;
+  }
+  // 修正可能因浮点/极端的 0 值
+  if(cents.some(c => c < 0)){ cents.forEach((_, i) => cents[i] = 500); }
+  return cents.map(c => c / 100);
+}
+
+let seatAmounts = [];
+function renderSlots(phase){
   const html = [];
-  for(let i=1;i<=total;i++){
-    if(i <= 35) html.push(`<div class="slot occupied" title="玩家 #${i}">👤✓</div>`);
-    else if(meJoined) html.push(`<div class="slot me" title="你（第36人）">👤★</div>`);
-    else html.push(`<div class="slot" title="空位">👤</div>`);
+  for(let i = 1; i <= 36; i++){
+    const isMe = i === 36;
+    let cls = 'slot';
+    if(phase === 'waiting'){
+      if(i <= 35) cls += ' occupied';
+    }else{
+      cls += ' occupied';
+      if(isMe) cls += ' me';
+    }
+    let inner = i <= 35 || phase !== 'waiting' ? '👤' : '👤';
+    if(phase === 'done' && seatAmounts.length === 36){
+      const amt = seatAmounts[i - 1];
+      const maxAmt = Math.max(...seatAmounts);
+      inner = `👤<span class="amt">${amt.toFixed(1)}</span>${amt === maxAmt ? '<span class="crown">👑</span>' : ''}`;
+    }
+    html.push(`<div class="${cls}" title="玩家 #${i}">${inner}</div>`);
   }
   $('mSlots').innerHTML = html.join('');
 }
 
 function resetRoom(){
-  roomFull = false;
+  roomState = 'waiting';
+  seatAmounts = [];
   $('mCount').textContent = '35 / 36';
   $('mPool').textContent = '175.00';
   $('mStatus').textContent = '等待玩家加入...';
@@ -167,48 +213,50 @@ function resetRoom(){
   $('mFill').style.width = '97%';
   $('joinBtn').disabled = false;
   $('joinBtn').textContent = '加入房间 (5 GC) · 成为第 36 人';
+  $('joinBtn').onclick = joinRoom;
   $('multiMsg').textContent = '';
-  renderSlots(false);
+  $('distSummary').textContent = '';
+  renderSlots('waiting');
 }
 resetRoom();
 
 function joinRoom(){
-  if(playingMulti || roomFull) return;
+  if(roomState !== 'waiting') return;
   const fee = 5;
   if(balance < fee){ $('multiMsg').textContent = 'GC 不足，至少需要 5 GC'; return; }
-  playingMulti = true;
-  $('joinBtn').disabled = true;
   balance -= fee; saveBalance();
 
-  roomFull = true;
+  roomState = 'opening';
+  $('joinBtn').disabled = true;
   $('mCount').textContent = '36 / 36';
   $('mPool').textContent = '180.00';
-  $('mStatus').textContent = '人数已满，正在自动开奖...';
+  $('mStatus').textContent = '人数已满，正在随机分配 180 GC 奖池...';
   $('mPercent').textContent = '100%';
   $('mFill').style.width = '100%';
-  $('joinBtn').textContent = '正在开奖...';
-  renderSlots(true);
+  $('joinBtn').textContent = '分配中...';
+  $('multiMsg').textContent = '正在计算 36 人随机分配结果...';
+  renderSlots('opening');
 
   setTimeout(()=>{
-    const winnerSeat = Math.floor(1 + Math.random() * 36);
-    const meWin = winnerSeat === 36;
-    if(meWin){
-      balance += 180;
-      saveBalance();
-      $('multiMsg').textContent = '🏆 恭喜！你是第 36 位玩家，独赢奖池 180 GC！';
-    }else{
-      $('multiMsg').textContent = `🎯 开奖：玩家 #${winnerSeat} 赢得本期奖池 180.00 GC，你本次未中奖。`;
-    }
-    $('mStatus').textContent = '本轮已结束，可重新开始下一轮';
-    $('joinBtn').textContent = '开始下一轮';
+    seatAmounts = distributePool(180, 36);
+    const myAmt = seatAmounts[35];
+    balance += myAmt;
+    saveBalance();
+
+    const maxAmt = Math.max(...seatAmounts);
+    const minAmt = Math.min(...seatAmounts);
+    const maxSeat = seatAmounts.indexOf(maxAmt) + 1;
+    const avg = 180 / 36;
+
+    roomState = 'done';
+    renderSlots('done');
+    $('mStatus').textContent = '本轮开奖完成';
+    $('multiMsg').textContent = `🎲 你的席位 #36 分到：${myAmt.toFixed(2)} GC（平均每人 5.00 GC）`;
+    $('distSummary').textContent = `最高：席位 #${maxSeat} 获得 ${maxAmt.toFixed(2)} GC · 最低：${minAmt.toFixed(2)} GC · 奖池总计 180.00 GC`;
     $('joinBtn').disabled = false;
-    playingMulti = false;
-    // 下一次点击开始下一轮
-    $('joinBtn').onclick = function(){
-      resetRoom();
-      $('joinBtn').onclick = joinRoom;
-    };
-  }, 1800);
+    $('joinBtn').textContent = '开始下一轮';
+    $('joinBtn').onclick = () => { resetRoom(); };
+  }, 1400);
 }
 </script>
 </body>
