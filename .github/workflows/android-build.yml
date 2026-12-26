@@ -116,21 +116,35 @@ jobs:
           : > apk-out/SHA256SUMS.txt
           for apk in apk-out/*.apk; do
             echo "== $apk"
-            "$apksigner" verify --verbose --print-certs "$apk" | grep -E 'Verified using|Signer #1 certificate SHA-256' | head -6
+            "$apksigner" verify --verbose --print-certs "$apk" | grep -iE 'Verified using|certificate SHA-256|SHA256' | head -10 || true
             sha256sum "$apk" >> apk-out/SHA256SUMS.txt
           done
-          CERT=$("$apksigner" verify --print-certs apk-out/app-arm64-release.apk 2>/dev/null | grep 'Signer #1 certificate SHA-256 digest:' | head -1 | awk '{print $NF}')
+          extract_cert() {
+            "$apksigner" verify --print-certs "$1" 2>/dev/null \
+              | grep -iE 'SHA-256 digest|SHA256' | head -1 | awk '{print $NF}'
+          }
+          CERT=$(extract_cert apk-out/app-arm64-release.apk)
           if [ -z "$CERT" ]; then
             CERT=$(keytool -list -v -keystore ci-release.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | grep 'SHA256:' | head -1 | awk '{print $2}')
           fi
+          DEBUG_CERT=$(extract_cert apk-out/app-arm64-debug.apk || true)
           EXPECTED="6E:9E:81:EC:6C:A6:0D:85:0A:A4:9F:02:82:B5:0E:C6:1B:6D:A9:ED:9E:E0:46:9F:22:E9:E5:DC:DC:36:51:6B"
-          [ "$(echo "$CERT" | tr -d ':' | tr '[:lower:]' '[:upper:]')" = "$(echo "$EXPECTED" | tr -d ':' | tr '[:lower:]' '[:upper:]')" ] || {
-            echo "::error::发布 APK 签名指纹与官方不一致"; exit 1
+          DEMO="E5:A9:26:CA:73:32:19:4B:24:68:F1:0A:A4:EA:14:07:9D:CB:FF:0A:2C:05:A6:54:40:1C:A1:01:C0:5F:9B:4E"
+          norm() { echo "$1" | tr -d ':' | tr '[:lower:]' '[:upper:]'; }
+          [ "$(norm "$CERT")" = "$(norm "$EXPECTED")" ] || {
+            echo "::error::发布 APK 签名指纹与官方不一致：期望 $EXPECTED，实际 $CERT"; exit 1
           }
+          [ "$(norm "$CERT")" != "$(norm "$DEMO")" ] || {
+            echo "::error::发布 APK 使用了 demo 证书"; exit 1
+          }
+          if [ -n "$DEBUG_CERT" ] && [ "$(norm "$DEBUG_CERT")" = "$(norm "$DEMO")" ]; then
+            echo "::error::调试 APK 使用了 demo 证书"; exit 1
+          fi
           {
             echo "android_version=1.0.1"
             echo "package=com.moonbazaar.helper"
             echo "signing_cert_sha256=$CERT"
+            echo "debug_cert_sha256=${DEBUG_CERT:-unknown}"
           } > apk-out/MANIFEST.txt
           cat apk-out/MANIFEST.txt
           cat apk-out/SHA256SUMS.txt
