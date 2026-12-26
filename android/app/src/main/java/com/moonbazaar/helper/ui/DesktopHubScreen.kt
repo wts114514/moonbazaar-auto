@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.moonbazaar.helper.data.Account
 import com.moonbazaar.helper.data.AiRepository
 import com.moonbazaar.helper.data.AndroidHeartbeat
 import com.moonbazaar.helper.data.ApkIntegrity
@@ -119,7 +120,7 @@ fun DesktopHubScreen(
 
         when (section) {
             HubSection.Site -> SiteSection(vm, home.gc, home.account, onOpenSurvey, onStartLogin)
-            HubSection.Accounts -> AccountsSection(vm, accounts, currentKey, onStartLogin)
+            HubSection.Accounts -> AccountsSection(vm, accounts, currentKey.orEmpty(), onStartLogin)
             HubSection.Templates -> TemplatesSection(aiRepo)
             HubSection.Personas -> PersonasSection(aiRepo)
             HubSection.Shared -> SharedSection(aiRepo, vm)
