@@ -90,6 +90,7 @@ jobs:
         run: ./gradlew assembleArm64Debug --no-configuration-cache --stacktrace
 
       - name: Build release APK (R8 + shrinkResources + v2/v3 official signing)
+        working-directory: android
         env:
           INTEGRITY_CHECK: ${{ github.event.inputs.integrity_check || 'true' }}
         run: |
