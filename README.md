@@ -2,9 +2,13 @@
 
 MoonBazaar 问卷平台的 Windows 桌面辅助工具（Electron）。内置多标签浏览器，提供 AI 辅助答题、答案模板、被踢记录查询、问卷记录共享、回声洞、邮件申诉助手、成就与主题等功能，帮助用户更高效地完成问卷。
 
-> 当前版本：**v1.0.12**（2026-12-19）
+> 当前版本：桌面端 **v1.0.20**、Android **android-v1.0.1**（2026-12-26）
 
 ---
+
+## Android 客户端
+
+Android 客户端独立版本 `android-v1.0.1`，源码位于本仓 `android/`，使用包名 `com.moonbazaar.helper`、应用名 MoonBazaar Helper，桌面端风格控制台、右上角可拖动 AI 工具栏、WebView 选区缓存与 AI/翻译、Keystore 加密、多账号/封禁/站点数据/邮件助手、R8 与 v2/v3 正式签名。发行包通过独立 tag `android-v1.0.1` 发布，与桌面端 `v1.0.x` 完全隔离。
 
 ## 开源仓库
 
@@ -109,7 +113,7 @@ MoonBazaar Helper 是一个面向 MoonBazaar 问卷用户的桌面客户端，�
 内置云端 AI 免费用户每日 3 次、PRO 用户每日 100 次；也可以在设置中填写自己的 API Key 无限使用。
 
 **Q：支持哪些系统？**
-目前仅支持 Windows 10 / 11（x64），macOS 与 Linux 版本暂未发布。
+桌面端支持 Windows 10 / 11（x64）；Android 客户端（包名 `com.moonbazaar.helper`）独立版本 `android-v1.0.1`，源码位于本仓 `android/`，Release 使用独立 tag `android-v1.0.*`。
 
 **Q：数据会上传到服务器吗？**
 问卷答案、被踢记录等为可选上传共享；AI Key、人设、模板等敏感内容仅保存在本地，不上传服务器。Worker 端密钥只保存在 Cloudflare 环境变量中，不进入客户端或仓库。
