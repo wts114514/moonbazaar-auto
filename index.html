@@ -1,860 +1,209 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>MoonBazaar · 动态介绍</title>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css">
-<style>
-:root{--bg:#f0f8ff;--bgc:#fff;--txt:#154963;--txt2:#595857;--acc:#2993c7;--bd:#154963;--sh:#154963;--red:#dc3545;--green:#28a745;--gold:#f1c40f;--gold-bg:#fffbe6;--silver-bg:#f4f6f8;--bronze-bg:#fdf1e6;--orange:#ff8a3d;--purple:#8b5cf6;--purple-bg:#f5f3ff}
-[data-theme="dark"]{--bg:#151e2a;--bgc:#1e2a3a;--txt:#c8d6e5;--txt2:#a0b4c8;--acc:#4dabf7;--bd:#4dabf7;--sh:#4dabf7;--gold-bg:#3d3416;--silver-bg:#2a3542;--bronze-bg:#3a2c1c;--purple-bg:#2a1f4a}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);padding:15px;transition:background .4s,color .4s;background-image:radial-gradient(circle at 10% 20%,rgba(41,147,199,.06),transparent 40%),radial-gradient(circle at 90% 80%,rgba(241,196,15,.06),transparent 40%);background-attachment:fixed}
-.c{max-width:1000px;margin:0 auto}
-
-/* 公告栏 */
-.announce-bar{background:linear-gradient(90deg,var(--purple),var(--acc));color:#fff;padding:.6rem 1rem;border-radius:4px;margin-bottom:1rem;font-weight:700;font-size:.9rem;text-align:center;box-shadow:2px 2px 0 var(--sh);display:flex;align-items:center;justify-content:center;gap:8px;animation:fadeIn .5s}
-.announce-bar a{color:#fff;text-decoration:underline;margin-left:5px}
-
-.hd{background:var(--bgc);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh);padding:1.2rem;margin-bottom:1.5rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;position:sticky;top:10px;z-index:100;border-radius:4px;backdrop-filter:blur(10px)}
-.lg{font-family:'Orbitron';font-size:1.8rem;color:var(--txt);letter-spacing:1px}.lg span{color:var(--acc);text-shadow:0 0 10px rgba(41,147,199,.5)}
-.nav{display:flex;gap:.5rem .8rem;flex-wrap:wrap;align-items:center}
-.nav a{color:var(--txt);text-decoration:none;font-weight:700;font-size:.8rem;padding:4px 8px;border-radius:3px;transition:.2s;position:relative}
-.nav a::after{content:"";position:absolute;bottom:0;left:50%;width:0;height:2px;background:var(--acc);transition:.3s;transform:translateX(-50%)}
-.nav a:hover{background:var(--acc);color:#fff}
-.nav a:hover::after{width:0}
-.nav .nav-download{background:linear-gradient(135deg,var(--purple),var(--acc));color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
-.nav .nav-download:hover{background:linear-gradient(135deg,var(--acc),var(--purple));color:#fff;transform:translate(-1px,-1px);box-shadow:3px 3px 0 #000}
-.nav .nav-pan{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
-.nav .nav-pan:hover{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;transform:translate(-1px,-1px);box-shadow:3px 3px 0 #000}
-.btn-t{border:2px solid var(--bd);background:var(--bgc);padding:5px 9px;cursor:pointer;color:var(--txt);font-weight:700;font-size:.85rem;transition:.2s;border-radius:3px}
-.btn-t:hover{background:var(--txt);color:var(--bgc);transform:translateY(-1px)}
-.card{background:var(--bgc);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh);padding:1.5rem;margin-bottom:1.5rem;border-radius:4px;position:relative;overflow:hidden;animation:fadeUp .6s ease-out}
-@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-.card::before{content:"";position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,var(--acc),var(--gold),var(--acc));background-size:200% 100%;animation:slide 6s linear infinite}
-@keyframes slide{0%{background-position:0% 0}100%{background-position:200% 0}}
-.ct{font-family:'Orbitron';font-size:1.3rem;color:var(--txt);border-bottom:2px solid var(--bd);padding-bottom:.5rem;margin-bottom:1rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.ct i{transition:transform .3s}
-.card:hover .ct i{transform:rotate(-10deg) scale(1.1)}
-.ref{background:linear-gradient(135deg,var(--gold-bg),var(--bgc));border:2px solid var(--gold);box-shadow:4px 4px 0 var(--gold);padding:1.5rem;text-align:center;margin-bottom:1.5rem;border-radius:4px;position:relative;overflow:hidden}
-.ref::before{content:"⭐";position:absolute;top:-20px;right:-20px;font-size:80px;opacity:.1;transform:rotate(15deg)}
-.ref h3{font-family:'Orbitron';color:var(--txt);margin-bottom:.5rem}
-.ref .link{background:var(--bgc);border:2px solid var(--bd);padding:.6rem;margin:1rem 0;font-family:monospace;font-size:.9rem;word-break:break-all;border-radius:3px;font-weight:700;color:var(--acc)}
-.ref button{background:var(--acc);color:#fff;border:2px solid #000;box-shadow:3px 3px 0 #000;padding:.6rem 1.5rem;font-weight:700;cursor:pointer;font-family:'Orbitron';font-size:.85rem;border-radius:3px;transition:.15s}
-.ref button:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 #000;background:#1f7aab}
-.ref button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #000}
-
-.special{border:2px solid var(--orange);box-shadow:4px 4px 0 var(--orange);background:linear-gradient(135deg,#fff5eb,var(--bgc))}
-.special::before{background:linear-gradient(90deg,var(--orange),var(--gold),var(--orange));background-size:200% 100%}
-.special .ct{border-bottom-color:var(--orange)}
-.badge-hot{display:inline-block;background:var(--red);color:#fff;font-size:.7rem;padding:2px 8px;border-radius:10px;font-weight:700;animation:p 1.5s infinite;margin-left:6px;vertical-align:middle}
-.feature-list{list-style:none;padding-left:0}
-.feature-list li{padding:.5rem 0;font-weight:600;display:flex;gap:8px;align-items:flex-start;line-height:1.6}
-.feature-list i{color:var(--green);margin-top:3px;flex-shrink:0}
-.feature-list .warn{color:var(--orange)}
-
-/* ============ Helper 宣传卡 ============ */
-.helper-card{
-  border:3px solid var(--purple);
-  box-shadow:6px 6px 0 var(--purple);
-  background:linear-gradient(135deg,var(--purple-bg),var(--bgc));
-  position:relative;
-  overflow:hidden;
-}
-.helper-card::before{
-  background:linear-gradient(90deg,var(--purple),var(--acc),var(--purple));
-  background-size:200% 100%;
-  animation:slide 5s linear infinite;
-  height:4px;
-}
-.helper-card .ct{
-  border-bottom-color:var(--purple);
-  font-size:1.5rem;
-}
-.helper-badge{
-  display:inline-block;
-  background:var(--purple);
-  color:#fff;
-  font-size:.7rem;
-  padding:3px 10px;
-  border-radius:10px;
-  font-weight:700;
-  margin-left:8px;
-  vertical-align:middle;
-  font-family:'Orbitron';
-  letter-spacing:0.5px;
-}
-.helper-sub{
-  font-size:1.1rem;
-  font-weight:700;
-  color:var(--txt);
-  margin-bottom:1.2rem;
-  line-height:1.6;
-}
-.helper-features{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-  gap:1rem;
-  margin:1.5rem 0;
-}
-.hf{
-  background:var(--bgc);
-  border:2px solid var(--bd);
-  padding:1rem;
-  border-radius:4px;
-  box-shadow:3px 3px 0 var(--sh);
-  transition:.2s;
-  position:relative;
-}
-.hf:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--sh)}
-.hf-icon{
-  font-size:1.8rem;
-  margin-bottom:.5rem;
-  display:block;
-}
-.hf-title{
-  font-family:'Orbitron';
-  font-weight:700;
-  font-size:.95rem;
-  color:var(--txt);
-  margin-bottom:.3rem;
-}
-.hf-desc{
-  font-size:.82rem;
-  color:var(--txt2);
-  font-weight:500;
-  line-height:1.5;
-}
-.helper-download{
-  display:flex;
-  gap:.8rem;
-  flex-wrap:wrap;
-  justify-content:center;
-  margin-top:1.5rem;
-  padding-top:1.5rem;
-  border-top:2px dashed var(--bd);
-}
-.hdl-btn{
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
-  background:linear-gradient(135deg,var(--purple),var(--acc));
-  color:#fff;
-  padding:.9rem 1.6rem;
-  border:2px solid #000;
-  box-shadow:4px 4px 0 #000;
-  font-family:'Orbitron';
-  font-weight:700;
-  text-decoration:none;
-  border-radius:3px;
-  transition:.15s;
-  font-size:.9rem;
-  position:relative;
-  overflow:hidden;
-}
-.hdl-btn.secondary{
-  background:var(--bgc);
-  color:var(--txt);
-  border:2px solid var(--bd);
-  box-shadow:4px 4px 0 var(--sh);
-}
-.hdl-btn.third{
-  background:linear-gradient(135deg,#22c55e,#16a34a);
-  color:#fff;
-}
-.hdl-btn::after{
-  content:"";
-  position:absolute;
-  top:0;left:-100%;
-  width:100%;height:100%;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);
-  transition:.5s;
-}
-.hdl-btn:hover::after{left:100%}
-.hdl-btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #000}
-.hdl-btn.secondary:hover{background:var(--bg);box-shadow:6px 6px 0 var(--sh)}
-.helper-meta{
-  text-align:center;
-  font-size:.8rem;
-  color:var(--txt2);
-  font-weight:600;
-  margin-top:1rem;
-  display:flex;
-  justify-content:center;
-  gap:1.2rem;
-  flex-wrap:wrap;
-}
-.helper-meta span{display:inline-flex;align-items:center;gap:4px}
-
-/* ============ 服务器卡片 ============ */
-.server-card{
-  border:2px solid var(--green);
-  box-shadow:4px 4px 0 var(--green);
-  background:linear-gradient(135deg,#ebfff3,var(--bgc));
-}
-.server-card::before{
-  background:linear-gradient(90deg,var(--green),var(--gold),var(--green));
-  background-size:200% 100%;
-}
-.server-card .ct{
-  border-bottom-color:var(--green);
-}
-.srv-list{
-  list-style:none;
-  padding-left:0;
-  margin:0;
-}
-.srv-list li{
-  padding:.7rem 0;
-  font-weight:600;
-  display:flex;
-  gap:10px;
-  align-items:flex-start;
-  line-height:1.7;
-  border-bottom:1px dashed rgba(40,167,69,.2);
-}
-.srv-list li:last-child{border-bottom:none}
-.srv-list li::before{
-  content:"▸";
-  color:var(--green);
-  font-weight:900;
-  flex-shrink:0;
-  font-size:1rem;
-  margin-top:2px;
-}
-.srv-list code{
-  background:var(--bgc);
-  border:1px solid var(--bd);
-  padding:2px 8px;
-  border-radius:3px;
-  font-family:monospace;
-  font-size:.85rem;
-  color:var(--acc);
-  font-weight:700;
-  margin:0 4px;
-}
-.srv-welcome{
-  margin-top:1.2rem;
-  text-align:center;
-  font-family:'Orbitron';
-  font-size:1.05rem;
-  font-weight:700;
-  color:var(--green);
-  padding:1rem;
-  background:var(--bgc);
-  border:2px dashed var(--green);
-  border-radius:4px;
-}
-
-/* ============ 提现秒发卡 ============ */
-.stock-card{
-  border:2px solid var(--green);
-  box-shadow:4px 4px 0 var(--green);
-  background:linear-gradient(135deg,#ebfff3,var(--bgc));
-}
-.stock-card::before{
-  background:linear-gradient(90deg,var(--green),#22c55e,var(--green));
-  background-size:200% 100%;
-}
-.stock-card .ct{
-  border-bottom-color:var(--green);
-}
-.stock-badge{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:1rem 1.2rem;
-  background:var(--bgc);
-  border:2px solid var(--green);
-  border-radius:4px;
-  font-weight:700;
-  font-size:1.05rem;
-  color:var(--txt);
-  box-shadow:3px 3px 0 var(--green);
-}
-.pulse-dot{
-  display:inline-block;
-  width:14px;
-  height:14px;
-  border-radius:50%;
-  background:#22c55e;
-  box-shadow:0 0 0 0 rgba(34,197,94,0.7);
-  animation:pulse 2s infinite;
-  flex-shrink:0;
-}
-@keyframes pulse{
-  0%{box-shadow:0 0 0 0 rgba(34,197,94,0.7)}
-  70%{box-shadow:0 0 0 14px rgba(34,197,94,0)}
-  100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}
-}
-
-.stock-mode-opt{
-  display:flex;
-  align-items:flex-start;
-  gap:12px;
-  padding:1rem 1.2rem;
-  background:var(--bgc);
-  border:2px solid var(--bd);
-  border-radius:4px;
-  margin-bottom:.8rem;
-  box-shadow:3px 3px 0 var(--sh);
-  transition:.2s;
-}
-.stock-mode-opt:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--sh)}
-.stock-mode-opt .mode-radio{
-  width:18px;height:18px;border-radius:50%;
-  border:2px solid var(--txt);
-  background:transparent;
-  flex-shrink:0;
-  margin-top:3px;
-  position:relative;
-  transition:.2s;
-}
-.stock-mode-opt .mode-radio.on{
-  border-color:var(--txt);
-  border-width:4px;
-}
-.stock-mode-opt .mode-title{
-  font-family:'Orbitron';
-  font-weight:700;
-  color:var(--txt);
-  font-size:1rem;
-  margin-bottom:.3rem;
-}
-.stock-mode-opt .mode-desc{
-  font-size:.85rem;
-  color:var(--txt2);
-  font-weight:500;
-  line-height:1.5;
-}
-.stock-rules{
-  margin-top:1.2rem;
-  padding:1rem 1.2rem;
-  background:var(--bgc);
-  border:2px dashed var(--green);
-  border-radius:4px;
-}
-.stock-rules .rules-title{
-  font-family:'Orbitron';
-  font-weight:700;
-  color:var(--green);
-  margin-bottom:.6rem;
-  display:flex;
-  align-items:center;
-  gap:6px;
-  font-size:.95rem;
-}
-.stock-rules ul{
-  list-style:none;
-  padding-left:0;
-  margin:0;
-}
-.stock-rules li{
-  padding:.4rem 0 .4rem 1.2rem;
-  font-size:.85rem;
-  color:var(--txt2);
-  font-weight:600;
-  line-height:1.6;
-  position:relative;
-}
-.stock-rules li::before{
-  content:"•";
-  position:absolute;
-  left:.3rem;
-  color:var(--green);
-  font-weight:900;
-}
-.stock-tips{
-  margin-top:1rem;
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-  gap:.8rem;
-}
-.stock-tip{
-  background:var(--bgc);
-  border:2px solid var(--bd);
-  padding:.8rem 1rem;
-  border-radius:4px;
-  font-size:.85rem;
-  font-weight:600;
-  color:var(--txt2);
-  display:flex;
-  align-items:center;
-  gap:8px;
-  box-shadow:2px 2px 0 var(--sh);
-}
-.stock-tip i{color:var(--green);font-size:1.1rem;flex-shrink:0}
-
-/* ============ FAQ ============ */
-.faq-list{display:flex;flex-direction:column;gap:.6rem}
-.faq-item{
-  background:var(--bgc);
-  border:2px solid var(--bd);
-  border-radius:4px;
-  box-shadow:3px 3px 0 var(--sh);
-  overflow:hidden;
-  transition:.2s;
-}
-.faq-item:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--sh)}
-.faq-item[open]{background:linear-gradient(135deg,#e8f4fa,var(--bgc))}
-.faq-item summary{
-  padding:.9rem 1.2rem;
-  cursor:pointer;
-  font-family:'Orbitron';
-  font-weight:700;
-  color:var(--txt);
-  font-size:.95rem;
-  list-style:none;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  transition:.2s;
-}
-.faq-item summary::-webkit-details-marker{display:none}
-.faq-item summary::after{
-  content:"+";
-  font-size:1.3rem;
-  color:var(--acc);
-  font-weight:900;
-  transition:.2s;
-}
-.faq-item[open] summary::after{
-  content:"−";
-  transform:rotate(180deg);
-}
-.faq-item summary:hover{color:var(--acc)}
-.faq-item p{
-  padding:0 1.2rem 1rem 1.2rem;
-  font-size:.88rem;
-  color:var(--txt2);
-  font-weight:500;
-  line-height:1.7;
-}
-
-/* 聊天室 */
-.chat-card{border:2px solid var(--acc);box-shadow:4px 4px 0 var(--acc);background:linear-gradient(135deg,#e8f4fa,var(--bgc));text-align:center}
-.chat-card::before{background:linear-gradient(90deg,var(--acc),var(--green),var(--acc));background-size:200% 100%}
-.chat-btn{display:inline-block;background:var(--acc);color:#fff;padding:.8rem 2rem;border:2px solid #000;box-shadow:4px 4px 0 #000;font-family:'Orbitron';font-weight:700;text-decoration:none;border-radius:3px;transition:.15s;margin-top:1rem;font-size:.95rem;position:relative;overflow:hidden}
-.chat-btn::after{content:"";position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);transition:.5s}
-.chat-btn:hover::after{left:100%}
-.chat-btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #000;background:#1f7aab}
-
-.top-btn{position:fixed;bottom:20px;right:20px;background:var(--txt);color:var(--bgc);border:2px solid #000;box-shadow:4px 4px 0 #000;width:44px;height:44px;border-radius:50%;cursor:pointer;display:none;align-items:center;justify-content:center;font-size:1.1rem;z-index:200;transition:.2s}
-.top-btn:hover{background:var(--acc);transform:translateY(-3px)}
-.top-btn.show{display:flex;animation:fadeIn .3s}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-.ft{margin-top:2rem;text-align:center;border-top:2px solid var(--bd);padding-top:1.5rem;font-weight:600}
-.ft a{color:var(--acc);text-decoration:none;font-weight:700;transition:.2s}
-.ft a:hover{text-decoration:underline}
-@media(max-width:768px){.hd{flex-direction:column;text-align:center;position:static}.lg{font-size:1.4rem}.ct{font-size:1.1rem}.nav a{font-size:.75rem;padding:3px 6px}.card{padding:1.2rem}.helper-card .ct{font-size:1.2rem}.helper-features{grid-template-columns:1fr}.hdl-btn{width:100%;justify-content:center}.stock-tips{grid-template-columns:1fr}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MoonBazaar · 动态介绍</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css">
+  <style>
+    :root{--bg:#f0f8ff;--bgc:#fff;--txt:#154963;--txt2:#595857;--acc:#2993c7;--bd:#154963;--sh:#154963;--red:#dc3545;--green:#28a745;--gold:#f1c40f;--gold-bg:#fffbe6;--orange:#ff8a3d;--purple:#8b5cf6;--purple-bg:#f5f3ff}
+    [data-theme="dark"]{--bg:#151e2a;--bgc:#1e2a3a;--txt:#c8d6e5;--txt2:#a0b4c8;--acc:#4dabf7;--bd:#4dabf7;--sh:#4dabf7;--gold-bg:#3d3416;--purple-bg:#2a1f4a}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);padding:15px;transition:background .4s,color .4s;background-image:radial-gradient(circle at 10% 20%,rgba(41,147,199,.06),transparent 40%),radial-gradient(circle at 90% 80%,rgba(241,196,15,.06),transparent 40%);background-attachment:fixed}
+    .c{max-width:1000px;margin:0 auto}
+    .announce-bar{background:linear-gradient(90deg,var(--purple),var(--acc));color:#fff;padding:.6rem 1rem;border-radius:4px;margin-bottom:1rem;font-weight:700;font-size:.9rem;text-align:center;box-shadow:2px 2px 0 var(--sh);display:flex;align-items:center;justify-content:center;gap:8px;animation:fadeIn .5s}
+    .announce-bar a{color:#fff;text-decoration:underline;margin-left:5px}
+    .hd{background:var(--bgc);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh);padding:1.2rem;margin-bottom:1.5rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;position:sticky;top:10px;z-index:100;border-radius:4px;backdrop-filter:blur(10px)}
+    .lg{font-family:'Orbitron';font-size:1.8rem;color:var(--txt);letter-spacing:1px}.lg span{color:var(--acc);text-shadow:0 0 10px rgba(41,147,199,.5)}
+    .nav{display:flex;gap:.5rem .8rem;flex-wrap:wrap;align-items:center}
+    .nav a{color:var(--txt);text-decoration:none;font-weight:700;font-size:.8rem;padding:4px 8px;border-radius:3px;transition:.2s;position:relative}
+    .nav a:hover{background:var(--acc);color:#fff}
+    .nav .nav-download{background:linear-gradient(135deg,var(--purple),var(--acc));color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
+    .nav .nav-pan{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
+    .btn-t{border:2px solid var(--bd);background:var(--bgc);padding:5px 9px;cursor:pointer;color:var(--txt);font-weight:700;font-size:.85rem;transition:.2s;border-radius:3px}
+    .card{background:var(--bgc);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh);padding:1.5rem;margin-bottom:1.5rem;border-radius:4px;position:relative;overflow:hidden;animation:fadeUp .6s ease-out}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+    .ct{font-family:'Orbitron';font-size:1.3rem;color:var(--txt);border-bottom:2px solid var(--bd);padding-bottom:.5rem;margin-bottom:1rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .special{border:2px solid var(--orange);box-shadow:4px 4px 0 var(--orange);background:linear-gradient(135deg,#fff5eb,var(--bgc))}
+    .feature-list{list-style:none;padding-left:0}
+    .feature-list li{padding:.5rem 0;font-weight:600;display:flex;gap:8px;align-items:flex-start;line-height:1.6}
+    .feature-list i{color:var(--green);margin-top:3px;flex-shrink:0}
+    .helper-card{border:3px solid var(--purple);box-shadow:6px 6px 0 var(--purple);background:linear-gradient(135deg,var(--purple-bg),var(--bgc))}
+    .helper-badge{display:inline-block;background:var(--purple);color:#fff;font-size:.7rem;padding:3px 10px;border-radius:10px;font-weight:700;margin-left:8px;vertical-align:middle;font-family:'Orbitron'}
+    .helper-download{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;margin-top:1.5rem;padding-top:1.5rem;border-top:2px dashed var(--bd)}
+    .hdl-btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--purple),var(--acc));color:#fff;padding:.9rem 1.6rem;border:2px solid #000;box-shadow:4px 4px 0 #000;font-family:'Orbitron';font-weight:700;text-decoration:none;border-radius:3px;transition:.15s;font-size:.9rem}
+    .hdl-btn.secondary{background:var(--bgc);color:var(--txt);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh)}
+    .hdl-btn.third{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
+    .faq-list{display:flex;flex-direction:column;gap:.6rem}
+    .faq-item{background:var(--bgc);border:2px solid var(--bd);border-radius:4px;box-shadow:3px 3px 0 var(--sh);overflow:hidden}
+    .faq-item summary{padding:.9rem 1.2rem;cursor:pointer;font-family:'Orbitron';font-weight:700;color:var(--txt);font-size:.95rem;list-style:none;display:flex;justify-content:space-between;align-items:center}
+    .faq-item summary::-webkit-details-marker{display:none}
+    .faq-item summary::after{content:"+";font-size:1.3rem;color:var(--acc);font-weight:900}
+    .faq-item[open] summary::after{content:"−"}
+    .faq-item p{padding:0 1.2rem 1rem;font-size:.88rem;color:var(--txt2);line-height:1.7}
+    .top-btn{position:fixed;bottom:20px;right:20px;background:var(--txt);color:var(--bgc);border:2px solid #000;box-shadow:4px 4px 0 #000;width:44px;height:44px;border-radius:50%;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:200}
+    .top-btn.show{display:flex}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    .ft{margin-top:2rem;text-align:center;border-top:2px solid var(--bd);padding-top:1.5rem;font-weight:600}
+    .ft a{color:var(--acc);text-decoration:none;font-weight:700}
+    @media(max-width:768px){.hd{flex-direction:column;text-align:center;position:static}}
+  </style>
 </head>
 <body>
 <div class="c">
-<!-- 公告栏 -->
-<div class="announce-bar">
-  <i class="fas fa-bullhorn"></i>
-  <span data-i18n="announce">最新版本 v1.0.12 已发布！</span>
-  <a href="#changelog" data-i18n="announceLink">查看更新日志</a>
-</div>
-
-<header class="hd">
-<div class="lg">Moon<span>Bazaar</span></div>
-<div class="nav">
-<a href="https://docs.qq.com/doc/DRnFQTW13S25OS0tO" target="_blank" data-i18n="nav1">📧 邮件模板</a>
-<a href="https://docs.qq.com/doc/DRkdjcmJIVk1UUFZh" target="_blank" data-i18n="nav2">❓ FAQ中文</a>
-<a href="https://wwbma.lanzoue.com/b01d70j0if" target="_blank" data-i18n="nav4">🔧 插件</a>
-<a href="https://docs.qq.com/doc/DSndOWGZ0TEFQaVFY" target="_blank" data-i18n="nav5">📖 教程</a>
-<a href="https://organizations.minnit.chat/239768801276001/c//Main?mobile&popout" target="_blank" data-i18n="nav7">💬 聊天室</a>
-<a href="mailto:admin@moonbazaar.de5.net" data-i18n="nav6">📮 联系</a>
-<a href="https://pan.moonbazaar.de5.net/market" target="_blank" class="nav-pan" data-i18n="nav9">📦 网盘</a>
-<a href="https://ifdian.net/a/helper" target="_blank" class="nav-pan" data-i18n="nav10">❤️ 赞助</a>
-<a href="https://github.com/wts114514/moonbazaar-auto/releases/latest" target="_blank" class="nav-download" data-i18n="nav8">📥 下载 Helper</a>
-<button class="btn-t" id="langBtn">EN</button>
-<button class="btn-t" id="themeBtn">🌙</button>
-</div>
-</header>
-
-<section class="card">
-<h2 class="ct"><i class="fas fa-rocket" style="color:var(--acc)"></i> <span data-i18n="welcome">欢迎来到 MoonBazaar</span></h2>
-<p style="font-size:1.08rem;line-height:1.7;color:var(--txt);font-weight:600" data-i18n="intro">MoonBazaar 是一个<strong>积分任务平台</strong>，通过完成问卷、试玩应用等任务赚取 <strong>Gascoin</strong> 积分，可兑换礼品卡、游戏物品、Steam 余额、现金等丰富奖励。</p>
-<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">
-<span style="background:var(--txt);color:var(--bgc);padding:.25rem .9rem;font-family:'Orbitron';font-weight:700;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000;border-radius:3px" data-i18n="badge1">🏆 周榜奖励 200 GC</span>
-<span style="background:var(--txt);color:var(--bgc);padding:.25rem .9rem;font-family:'Orbitron';font-weight:700;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000;border-radius:3px" data-i18n="badge2">⭐ 推荐返利 5%</span>
-</div>
-</section>
-
-<!-- ============ Helper 宣传卡 ============ -->
-<section class="card helper-card">
-<h2 class="ct"><i class="fas fa-magic" style="color:var(--purple)"></i> <span data-i18n="helperTitle">MoonBazaar Helper 桌面助手</span><span class="helper-badge" id="helperVersion">v1.0.12</span></h2>
-<p class="helper-sub" data-i18n="helperSub">🎯 当前版本 v1.0.15 · Electron 桌面客户端。多标签浏览器 + AI 答题 + 答案模板，让问卷效率翻倍。</p>
-
-<div class="helper-features">
-  <div class="hf">
-    <span class="hf-icon">🤖</span>
-    <div class="hf-title" data-i18n="hf1">AI 智能答题</div>
-    <div class="hf-desc" data-i18n="hf1d">选中题目文字，一键生成参考答案，自动插入输入框。支持 8 家主流 AI（智谱、DeepSeek、OpenAI、Groq 等），可自备 API Key 无限使用。</div>
+  <div class="announce-bar" id="updateBanner" style="display:none;">
+    <i class="fas fa-bullhorn"></i>
+    <span id="updateText"></span>
+    <a href="https://github.com/wts114514/moonbazaar-auto/releases/latest" target="_blank">前往下载</a>
   </div>
-  <div class="hf">
-    <span class="hf-icon">💀</span>
-    <div class="hf-title" data-i18n="hf2">被踢记录共享</div>
-    <div class="hf-desc" data-i18n="hf2d">基于其他用户的真实数据，告诉你某个问卷的<strong>高危题号</strong>和整体风险等级，避免做一半被踢。</div>
-  </div>
-  <div class="hf">
-    <span class="hf-icon">📋</span>
-    <div class="hf-title" data-i18n="hf3">答案模板库</div>
-    <div class="hf-desc" data-i18n="hf3d">保存常用答案（年龄、职业、收入等），答题时一键插入，比 AI 更快。支持导出/导入换设备。</div>
-  </div>
-  <div class="hf">
-    <span class="hf-icon">🏆</span>
-    <div class="hf-title" data-i18n="hf4">成就系统</div>
-    <div class="hf-desc" data-i18n="hf4d">完成问卷、赚取 GC、连续使用都能解锁成就。加上 GC 收益曲线、实时进度条，做问卷也上瘾。</div>
-  </div>
-  <div class="hf">
-    <span class="hf-icon">🌐</span>
-    <div class="hf-title" data-i18n="hf5">多标签浏览器</div>
-    <div class="hf-desc" data-i18n="hf5d">内置多标签浏览器，支持分屏。左边做问卷，右边查资料，效率翻倍。</div>
-  </div>
-  <div class="hf">
-    <span class="hf-icon">🛡️</span>
-    <div class="hf-title" data-i18n="hf6">防封号细节</div>
-    <div class="hf-desc" data-i18n="hf6d">隐藏运气游戏、代理检测、请求签名校验，减少被风控识别的风险。</div>
-  </div>
-</div>
 
-<div class="helper-download">
-  <a href="https://github.com/wts114514/moonbazaar-auto/releases/latest" target="_blank" class="hdl-btn">
-    <i class="fas fa-download"></i> <span data-i18n="helperDownload">立即下载（Windows 安装版）</span>
-  </a>
-  <a href="https://pan.moonbazaar.de5.net/market" target="_blank" class="hdl-btn third">
-    <i class="fas fa-cloud-download-alt"></i> <span data-i18n="helperPan">国内镜像（网盘）</span>
-  </a>
-  <a href="https://ifdian.net/a/helper" target="_blank" class="hdl-btn secondary">
-    <i class="fas fa-heart"></i> <span data-i18n="helperSponsor">爱发电赞助</span>
-  </a>
-</div>
-
-<div class="helper-meta">
-  <span>🖥️ <span data-i18n="hm1">Windows 10 / 11 (x64)</span></span>
-  <span>📦 <span data-i18n="hm2">约 75 MB</span></span>
-  <span>💰 <span data-i18n="hm3">完全免费，可选 PRO 卡密</span></span>
-  <span>🔐 <span data-i18n="hm4">卡密 1 台设备绑定，可申请换绑</span></span>
-</div>
-</section>
-
-<!-- ============ 提现有货秒发 ============ -->
-<section class="card stock-card">
-<h2 class="ct"><i class="fas fa-bolt" style="color:var(--green)"></i> <span data-i18n="stockTitle">提现有货秒发</span></h2>
-<div class="stock-badge">
-  <span class="pulse-dot"></span>
-  <span data-i18n="stockDesc">绿点表示该商品或分类下有库存，支持秒发。</span>
-</div>
-
-<div style="margin-top:1.2rem">
-  <h3 style="font-family:'Orbitron';color:var(--green);margin-bottom:.8rem;font-size:1.05rem" data-i18n="stockModeTitle">选择秒发方式</h3>
-  <p style="font-weight:600;color:var(--txt);margin-bottom:1rem" data-i18n="stockModeDesc">直接使用普通 GC，不需要独立秒发余额，也不收取 16% 兑换手续费。</p>
-
-  <div class="stock-mode-opt">
-    <div class="mode-radio on"></div>
-    <div>
-      <div class="mode-title" data-i18n="stockOpt1Title">锁定余额 · 500 GC</div>
-      <div class="mode-desc" data-i18n="stockOpt1Desc">额外锁定固定 500 GC，30 天后将剩余锁款释放回普通余额。</div>
+  <header class="hd">
+    <div class="lg">Moon<span>Bazaar</span></div>
+    <div class="nav">
+      <a href="https://docs.qq.com/doc/DRnFQTW13S25OS0tO" target="_blank">📧 邮件模板</a>
+      <a href="https://docs.qq.com/doc/DRkdjcmJIVk1UUFZh" target="_blank">❓ FAQ中文</a>
+      <a href="https://organizations.minnit.chat/239768801276001/c//Main?mobile&popout" target="_blank">💬 聊天室</a>
+      <a href="mailto:admin@moonbazaar.de5.net">📮 联系</a>
+      <a href="https://pan.moonbazaar.de5.net/market" target="_blank" class="nav-pan">📦 网盘</a>
+      <a href="https://ifdian.net/a/helper" target="_blank" class="nav-pan">❤️ 赞助</a>
+      <a href="https://github.com/wts114514/moonbazaar-auto/releases/latest" target="_blank" class="nav-download">📥 下载 Helper</a>
+      <button class="btn-t" id="langBtn">EN</button>
+      <button class="btn-t" id="themeBtn">🌙</button>
     </div>
-  </div>
+  </header>
 
-  <div class="stock-mode-opt">
-    <div class="mode-radio"></div>
-    <div>
-      <div class="mode-title" data-i18n="stockOpt2Title">保证金 · 300 GC</div>
-      <div class="mode-desc" data-i18n="stockOpt2Desc">额外支付固定 300 GC，成功发货后不退还。</div>
+  <section class="card">
+    <h2 class="ct"><i class="fas fa-rocket" style="color:var(--acc)"></i> 欢迎来到 MoonBazaar</h2>
+    <p style="font-size:1.08rem;line-height:1.7;color:var(--txt);font-weight:600">MoonBazaar 是一个<strong>积分任务平台</strong>，通过完成问卷、试玩应用等任务赚取 <strong>Gascoin</strong> 积分，可兑换礼品卡、游戏物品、Steam 余额、现金等丰富奖励。</p>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">
+      <span style="background:var(--txt);color:var(--bgc);padding:.25rem .9rem;font-family:'Orbitron';font-weight:700;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000;border-radius:3px">🏆 周榜奖励 200 GC</span>
+      <span style="background:var(--txt);color:var(--bgc);padding:.25rem .9rem;font-family:'Orbitron';font-weight:700;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000;border-radius:3px">⭐ 推荐返利 5%</span>
     </div>
-  </div>
+  </section>
 
-  <div class="stock-rules">
-    <div class="rules-title"><i class="fas fa-info-circle"></i> <span data-i18n="stockRulesTitle">规则说明</span></div>
-    <ul>
-      <li data-i18n="stockRule1">优惠码只抵扣商品本金；额外锁款和保证金按上方显示的固定 GC 金额或商品原价比例计算。</li>
-      <li data-i18n="stockRule2">仍有未到期锁款时，任务撤单整笔加收 8%，优先扣锁定余额，再扣普通余额。</li>
-      <li data-i18n="stockRule3">已发货订单不可取消。</li>
-      <li data-i18n="stockRule4">提交时若售罄，则转为普通提现，不锁款、不收保证金。</li>
-      <li data-i18n="stockRule5">普通提现的 20% 保证不撤单选项不与秒发叠加。</li>
-    </ul>
-  </div>
-</div>
+  <!-- 游戏大厅 / 赌博模拟器 -->
+  <section class="card special">
+    <h2 class="ct"><i class="fas fa-dice" style="color:var(--orange)"></i> 游戏大厅 · 赌博模拟器 <span class="badge-hot">NEW</span></h2>
+    <p style="font-weight:600;color:var(--txt);margin-bottom:1rem">开局 50 GC，体验单人转盘或创建房间与好友对战。</p>
+    <div style="display:flex;gap:.8rem;flex-wrap:wrap">
+      <a href="casino.html" class="hdl-btn" style="background:linear-gradient(135deg,var(--orange),var(--red));">🎰 进入游戏大厅</a>
+      <a href="casino.html?mode=multi" class="hdl-btn secondary">👥 创建多人房间</a>
+    </div>
+  </section>
 
-<div class="stock-tips">
-  <div class="stock-tip"><i class="fas fa-check-circle"></i> <span data-i18n="st1">全品类实时库存展示</span></div>
-  <div class="stock-tip"><i class="fas fa-bolt"></i> <span data-i18n="st2">有货直接秒发，无需等待</span></div>
-  <div class="stock-tip"><i class="fas fa-clock"></i> <span data-i18n="st3">7×24 自动处理提现</span></div>
-  <div class="stock-tip"><i class="fas fa-shield-alt"></i> <span data-i18n="st4">支持「保证不撤单」加成</span></div>
-</div>
-</section>
+  <!-- Helper 宣传卡 -->
+  <section class="card helper-card">
+    <h2 class="ct"><i class="fas fa-magic" style="color:var(--purple)"></i> MoonBazaar Helper 桌面助手 <span class="helper-badge" id="helperVersion">v1.0.18</span></h2>
+    <p class="helper-sub">🎯 当前版本 v1.0.18 · Electron 桌面客户端。多标签浏览器 + AI 答题 + 答案模板，让问卷效率翻倍。</p>
+    <div class="helper-download">
+      <a href="https://github.com/wts114514/moonbazaar-auto/releases/latest" target="_blank" class="hdl-btn">📥 立即下载（Windows 安装版）</a>
+      <a href="https://pan.moonbazaar.de5.net/market" target="_blank" class="hdl-btn third">☁️ 国内镜像（网盘）</a>
+      <a href="https://ifdian.net/a/helper" target="_blank" class="hdl-btn secondary">❤️ 爱发电赞助</a>
+    </div>
+    <div style="text-align:center;font-size:.8rem;color:var(--txt2);margin-top:1rem;">🖥️ Windows 10 / 11 (x64) · 📦 约 78 MB · 🔐 卡密最多绑定 2 台设备</div>
+  </section>
 
-<!-- ============ 我的世界服务器 ============ -->
-<section class="card server-card">
-<h2 class="ct"><i class="fas fa-cube" style="color:var(--green)"></i> <span data-i18n="srvTitle">我的世界服务器</span></h2>
-<ul class="srv-list">
-  <li><strong data-i18n="srvConnTitle">连接方式：</strong><span data-i18n="srvConn">域名 <code>mc.moonbazaar.xyz</code> 或 <code>mc.mnb.ee</code>，IP 直连 <code>45.78.68.99</code>（需加 mc.）</span></li>
-  <li><strong data-i18n="srvVerTitle">游戏版本：</strong><span data-i18n="srvVer">1.21.11，正版与离线均可登录</span></li>
-  <li><strong data-i18n="srvPvpTitle">PvP 规则：</strong><span data-i18n="srvPvp">采用 1.8 战斗机制，默认开启，无区域保护</span></li>
-  <li><strong data-i18n="srvFeatTitle">辅助功能：</strong><span data-i18n="srvFeat">无 tpa，无传送，无领地保护，纯生存</span></li>
-</ul>
-<p class="srv-welcome" data-i18n="srvWelcome">欢迎各位前来游玩</p>
-</section>
+  <!-- 合作伙伴互动区 -->
+  <section class="card">
+    <h2 class="ct"><i class="fas fa-handshake" style="color:var(--gold)"></i> 合作伙伴 · 泓祈</h2>
+    <p style="font-weight:600;color:var(--txt);margin-bottom:1rem">泓祈 AI 问卷助手，轻量免安装的脚本方案，与 Helper 共享云端 AI 能力。</p>
+    <div style="display:flex;gap:.8rem;flex-wrap:wrap;margin-bottom:1rem;">
+      <a href="https://hongqi.us.ci" target="_blank" class="hdl-btn secondary">🌐 访问泓祈主页</a>
+      <a href="https://ifdian.net/a/helper" target="_blank" class="hdl-btn secondary">❤️ 支持泓祈</a>
+    </div>
+    <div style="background:var(--bgc);border:2px dashed var(--bd);border-radius:6px;padding:1rem;">
+      <h4 style="font-family:'Orbitron';color:var(--txt);margin-bottom:.5rem;">互动留言板</h4>
+      <div id="guestbook" style="min-height:80px;max-height:200px;overflow-y:auto;margin-bottom:.8rem;font-size:.9rem;color:var(--txt2);"></div>
+      <div style="display:flex;gap:.5rem;">
+        <input id="guestName" placeholder="昵称" style="flex:0 0 80px;padding:.4rem;border:1px solid var(--bd);border-radius:4px;background:var(--bgc);color:var(--txt);">
+        <input id="guestMsg" placeholder="留下你的邀请码或留言..." style="flex:1;padding:.4rem;border:1px solid var(--bd);border-radius:4px;background:var(--bgc);color:var(--txt);">
+        <button onclick="addGuestMsg()" style="padding:.4rem 1rem;background:var(--acc);color:#fff;border:none;border-radius:4px;cursor:pointer;">发送</button>
+      </div>
+    </div>
+  </section>
 
-<section class="card special">
-<h2 class="ct"><i class="fas fa-shield-alt" style="color:var(--orange)"></i> <span data-i18n="guarTitle">保证不撤单</span></h2>
-<p style="font-weight:600;margin-bottom:.8rem;color:var(--txt)" data-i18n="guarIntro">勾选后，本订单在商品原价 GC 的基础上额外收取 20% 溢价。优惠券只抵扣商品基础价格，不减免这笔溢价。</p>
-<ul class="feature-list">
-<li><i class="fas fa-check-circle"></i><span data-i18n="guar1"><strong>订单成功提交后</strong>，除非账户余额为负数，否则不会拒绝本次提现（包括账户被封禁、质量分不足、任务撤销等情况）。</span></li>
-<li><i class="fas fa-check-circle"></i><span data-i18n="guar2">保证只针对<strong>本订单</strong>，不解除账户封禁，也不保证即时到账；收款资料错误时仍可能需要补充或更正资料。</span></li>
-<li><i class="fas fa-check-circle"></i><span data-i18n="guar3">提交前仍需满足邮箱验证、商品购买条件及原有提现要求。</span></li>
-<li><i class="fas fa-exclamation-triangle warn"></i><span data-i18n="guar4">如果余额为负导致拒单，退回本订单已扣 GC（<strong>包含溢价</strong>）。</span></li>
-</ul>
-<div style="margin-top:1rem;padding:1rem;background:var(--bgc);border:2px dashed var(--orange);border-radius:3px;text-align:center">
-<p style="font-weight:700;color:var(--orange);font-size:1.05rem" data-i18n="guarTip">💰 建议：大额提现时勾选此选项，防止任务被撤销导致损失</p>
-</div>
-</section>
+  <!-- FAQ 与更新日志 -->
+  <section class="card">
+    <h2 class="ct"><i class="fas fa-history" style="color:var(--acc)"></i> 更新日志</h2>
+    <div id="changelogList" style="font-weight:600;color:var(--txt2);line-height:1.8;">
+      <div style="border-bottom:1px dashed var(--bd);padding-bottom:.8rem;margin-bottom:.8rem;">
+        <div style="font-family:'Orbitron';color:var(--txt);font-size:1.05rem;">v1.0.18 <span style="font-size:.8rem;font-weight:400;color:var(--txt2);margin-left:8px">2026-12-26</span></div>
+        <div style="margin-top:.4rem;">修复 electron-store 缺失导致的启动崩溃；修复图标横条纹；优化后台邮件列表 Failed to fetch（CORS + 分页 + 错误分类）。</div>
+      </div>
+    </div>
+  </section>
 
-<!-- ============ 常见问题 FAQ ============ -->
-<section class="card">
-<h2 class="ct"><i class="fas fa-question-circle" style="color:var(--acc)"></i> <span data-i18n="faqTitle">常见问题</span></h2>
-<div class="faq-list">
-  <details class="faq-item">
-    <summary><span data-i18n="faq1q">卡密怎么激活？</span></summary>
-    <p data-i18n="faq1a">打开软件 → 侧边栏"激活 PRO" → 输入卡密 → 点激活即可。支持向上升级，不支持降级。</p>
-  </details>
-  <details class="faq-item">
-    <summary><span data-i18n="faq2q">AI 答题收费吗？</span></summary>
-    <p data-i18n="faq2a">内置 AI 免费用户每天 3 次，PRO 用户每天 100 次。也可以自备 API Key 无限使用，完全免费。</p>
-  </details>
-  <details class="faq-item">
-    <summary><span data-i18n="faq3q">支持哪些系统？</span></summary>
-    <p data-i18n="faq3a">目前只支持 Windows 10 / 11 (x64)，Mac 和 Linux 版本暂未发布。</p>
-  </details>
-  <details class="faq-item">
-    <summary><span data-i18n="faq4q">数据会上传服务器吗？</span></summary>
-    <p data-i18n="faq4a">问卷答案、被踢记录等可选上传用于共享。AI Key、人设等敏感内容全部本地存储，不上传服务器。</p>
-  </details>
-  <details class="faq-item">
-    <summary><span data-i18n="faq5q">被误封了怎么办？</span></summary>
-    <p data-i18n="faq5a">使用软件内置的"邮件助手"生成申诉邮件，通过内置浏览器登录后发送给官方客服，配合 FAQ 文档的模板效果更好。</p>
-  </details>
-  <details class="faq-item">
-    <summary><span data-i18n="faq6q">怎么反馈 Bug 或建议？</span></summary>
-    <p data-i18n="faq6a">打开软件 → 侧边栏"用户反馈" → 跳转 GitHub Issues 提交，也可以在投票榜给其他建议点 👍。提交后会自动收到通知。</p>
-  </details>
-  <details class="faq-item">
-    <summary><span data-i18n="faq7q">换电脑后卡密能转移吗？</span></summary>
-    <p data-i18n="faq7a">每张卡密最多绑定 2 台设备，换设备请联系 admin@moonbazaar.de5.net 申请解绑。</p>
-  </details>
-  <details class="faq-item">
-    <summary><span data-i18n="faq8q">启动后前几秒不能打字？</span></summary>
-    <p data-i18n="faq8a">v1.0.12 已修复启动阻塞；v1.0.15 新增 Windows 便携版（数据隔离在便携目录 data/），安装版自动更新优先走国内网盘直链，失败时提供非阻塞提示条与 GitHub 备用。</p>
-  </details>
-  <details class="faq-item">
-    <summary><span data-i18n="faq9q">如何下载或更新？</span></summary>
-    <p data-i18n="faq9a">安装版与便携版均可在 GitHub Releases 获取；国内用户可通过网盘 https://pan.moonbazaar.de5.net/market 下载，安装版自动更新优先使用国内直链（GitHub 仅作备用）。</p>
-  </details>
-  <details class="faq-item">
-    <summary><span data-i18n="faq10q">如何赞助支持？</span></summary>
-    <p data-i18n="faq10a">访问爱发电 https://ifdian.net/a/helper 支持开发，赞助完全自愿，不影响免费功能使用。</p>
-  </details>
-</div>
-</section>
-
-<!-- ============ 更新日志 ============ -->
-<section class="card" id="changelog">
-<h2 class="ct"><i class="fas fa-history" style="color:var(--acc)"></i> <span data-i18n="changelogTitle">更新日志</span></h2>
-<div style="font-weight:600; color:var(--txt2); line-height:1.8;">
-  <div style="border-bottom:1px dashed var(--bd); padding-bottom:.8rem; margin-bottom:.8rem">
-    <div style="font-family:'Orbitron'; color:var(--txt); font-size:1.05rem">v1.0.12 <span style="font-size:.8rem; font-weight:400; color:var(--txt2); margin-left:8px">2026-12-19</span></div>
-    <div style="margin-top:.4rem" data-i18n="changelog112">修复启动后前几秒无法打字：启动还原标签页由同步 confirm() 弹窗改为底部非阻塞提示条，不再阻塞渲染线程或抢焦点；启动即可正常输入。</div>
-  </div>
-  <div style="border-bottom:1px dashed var(--bd); padding-bottom:.8rem; margin-bottom:.8rem">
-    <div style="font-family:'Orbitron'; color:var(--txt); font-size:1.05rem">v1.0.11 <span style="font-size:.8rem; font-weight:400; color:var(--txt2); margin-left:8px">2026-12-19</span></div>
-    <div style="margin-top:.4rem" data-i18n="changelog111">代理检测全屏弹窗改为点击穿透（遮罩 pointer-events:none），提示以右上角徽标为主，弹窗每个会话最多自动出现一次，关闭后无残留遮罩；启动输入不再被代理提示遮挡。</div>
-  </div>
-  <div style="border-bottom:1px dashed var(--bd); padding-bottom:.8rem; margin-bottom:.8rem">
-    <div style="font-family:'Orbitron'; color:var(--txt); font-size:1.05rem">v1.0.10 <span style="font-size:.8rem; font-weight:400; color:var(--txt2); margin-left:8px">2026-12-19</span></div>
-    <div style="margin-top:.4rem" data-i18n="changelog110">修复安装路径与旧版本清理（隔离重命名 + 日志 + 回滚）；修复 AI 插入页面与答案模板问题；恢复窗口 / 任务栏图标；兼容旧数据目录。</div>
-  </div>
-  <div>
-    <div style="font-family:'Orbitron'; color:var(--txt); font-size:1.05rem">v1.0.5 <span style="font-size:.8rem; font-weight:400; color:var(--txt2); margin-left:8px">2026-10-10</span></div>
-    <div style="margin-top:.4rem" data-i18n="changelog105">反馈页改为跳转 GitHub Issues；优化 KV 缓存减轻 D1 压力；修复若干已知问题。</div>
-  </div>
-</div>
-</section>
-
-<!-- ============ 安全提示 ============ -->
-<section class="card special">
-<h2 class="ct"><i class="fas fa-shield-alt" style="color:var(--orange)"></i> <span data-i18n="securityTitle">安全提示</span></h2>
-<p style="font-weight:600; color:var(--txt); font-size:.95rem" data-i18n="securityDesc">请认准官方唯一域名：<code>moonbazaar.de5.net</code>。谨防假冒钓鱼网站，不要在其他网站输入你的账号密码或卡密。</p>
-</section>
-
-<!-- ============ 聊天室 ============ -->
-<section class="card chat-card">
-<h2 class="ct"><i class="fas fa-comments" style="color:var(--acc)"></i> <span data-i18n="chatTitle">加入我们的聊天室</span></h2>
-<p style="font-weight:600;color:var(--txt);font-size:1.05rem" data-i18n="chatDesc">与其他用户交流经验、分享技巧、获取最新活动信息</p>
-<p style="margin-top:.6rem;font-weight:600" data-i18n="chatSub">👥 实时聊天 · 官方客服 · 互助答疑</p>
-<a href="https://organizations.minnit.chat/239768801276001/c//Main?mobile&popout" target="_blank" class="chat-btn"><i class="fas fa-comment-dots"></i> <span data-i18n="chatBtn">进入聊天室</span></a>
-</section>
-
-<!-- ============ 推荐好友 ============ -->
-<section class="card">
-<h2 class="ct"><i class="fas fa-star" style="color:var(--gold)"></i> <span data-i18n="refTitle">推荐好友 · 赚取佣金</span></h2>
-<div class="ref">
-<h3 data-i18n="refSub">分享你的专属邀请链接</h3>
-<p style="font-size:.9rem;font-weight:600" data-i18n="refDesc">好友赚积分，你获得 5% 佣金。受邀者额外获得 5% 加成。</p>
-<div class="link" id="refLink">https://mnb.ee?ar=52861</div>
-<button onclick="copyRef()"><i class="fas fa-copy"></i> <span data-i18n="copyBtn">复制链接</span></button>
-</div>
-</section>
-
-<!-- ============ 帮助与资源 ============ -->
-<section class="card">
-<h2 class="ct"><i class="fas fa-life-ring" style="color:var(--acc)"></i> <span data-i18n="resTitle">帮助与资源</span></h2>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.9rem">
-<a href="https://docs.qq.com/doc/DRnFQTW13S25OS0tO" target="_blank" style="display:block;background:var(--bgc);border:2px solid var(--bd);padding:1rem;text-align:center;text-decoration:none;color:var(--txt);font-weight:700;box-shadow:3px 3px 0 var(--sh);border-radius:3px;transition:.2s"><i class="fas fa-envelope" style="font-size:1.6rem;display:block;margin-bottom:.4rem;color:var(--acc)"></i><span data-i18n="r1">邮件模板</span><span style="font-weight:400;font-size:.75rem;color:var(--txt2);display:block;margin-top:.2rem">Email Templates</span></a>
-<a href="https://docs.qq.com/doc/DRkdjcmJIVk1UUFZh" target="_blank" style="display:block;background:var(--bgc);border:2px solid var(--bd);padding:1rem;text-align:center;text-decoration:none;color:var(--txt);font-weight:700;box-shadow:3px 3px 0 var(--sh);border-radius:3px;transition:.2s"><i class="fas fa-question-circle" style="font-size:1.6rem;display:block;margin-bottom:.4rem;color:var(--acc)"></i><span data-i18n="r2">FAQ 中文</span><span style="font-weight:400;font-size:.75rem;color:var(--txt2);display:block;margin-top:.2rem">常见问题汇总</span></a>
-<a href="https://docs.qq.com/doc/DRmxyVWxHZ0hyb2hy" target="_blank" style="display:block;background:var(--bgc);border:2px solid var(--bd);padding:1rem;text-align:center;text-decoration:none;color:var(--txt);font-weight:700;box-shadow:3px 3px 0 var(--sh);border-radius:3px;transition:.2s"><i class="fas fa-question-circle" style="font-size:1.6rem;display:block;margin-bottom:.4rem;color:var(--acc)"></i><span>FAQ EN</span><span style="font-weight:400;font-size:.75rem;color:var(--txt2);display:block;margin-top:.2rem">Frequently Asked</span></a>
-<a href="https://wwbma.lanzoue.com/b01d70j0if" target="_blank" style="display:block;background:var(--bgc);border:2px solid var(--bd);padding:1rem;text-align:center;text-decoration:none;color:var(--txt);font-weight:700;box-shadow:3px 3px 0 var(--sh);border-radius:3px;transition:.2s"><i class="fas fa-download" style="font-size:1.6rem;display:block;margin-bottom:.4rem;color:var(--acc)"></i><span data-i18n="r3">浏览器插件</span><span style="font-weight:400;font-size:.75rem;color:var(--txt2);display:block;margin-top:.2rem">提取码 6666</span></a>
-<a href="https://docs.qq.com/doc/DSndOWGZ0TEFQaVFY" target="_blank" style="display:block;background:var(--bgc);border:2px solid var(--bd);padding:1rem;text-align:center;text-decoration:none;color:var(--txt);font-weight:700;box-shadow:3px 3px 0 var(--sh);border-radius:3px;transition:.2s"><i class="fas fa-book" style="font-size:1.6rem;display:block;margin-bottom:.4rem;color:var(--acc)"></i><span data-i18n="r4">教程文档</span><span style="font-weight:400;font-size:.75rem;color:var(--txt2);display:block;margin-top:.2rem">PC修复/加载</span></a>
-<a href="https://docs.qq.com/doc/DUmdJcWhZUnRkeHNV" target="_blank" style="display:block;background:var(--bgc);border:2px solid var(--bd);padding:1rem;text-align:center;text-decoration:none;color:var(--txt);font-weight:700;box-shadow:3px 3px 0 var(--sh);border-radius:3px;transition:.2s"><i class="fas fa-clipboard-list" style="font-size:1.6rem;display:block;margin-bottom:.4rem;color:var(--acc)"></i><span data-i18n="r5">问卷教程</span><span style="font-weight:400;font-size:.75rem;color:var(--txt2);display:block;margin-top:.2rem">详细指导</span></a>
-<a href="https://organizations.minnit.chat/239768801276001/c//Main?mobile&popout" target="_blank" style="display:block;background:var(--bgc);border:2px solid var(--bd);padding:1rem;text-align:center;text-decoration:none;color:var(--txt);font-weight:700;box-shadow:3px 3px 0 var(--sh);border-radius:3px;transition:.2s"><i class="fas fa-comments" style="font-size:1.6rem;display:block;margin-bottom:.4rem;color:var(--acc)"></i><span data-i18n="r7">聊天室</span><span style="font-weight:400;font-size:.75rem;color:var(--txt2);display:block;margin-top:.2rem">Minnit Chat</span></a>
-<a href="https://pan.moonbazaar.de5.net" target="_blank" style="display:block;background:var(--bgc);border:2px solid var(--bd);padding:1rem;text-align:center;text-decoration:none;color:var(--txt);font-weight:700;box-shadow:3px 3px 0 var(--sh);border-radius:3px;transition:.2s"><i class="fas fa-cloud" style="font-size:1.6rem;display:block;margin-bottom:.4rem;color:var(--acc)"></i><span data-i18n="r9">国内网盘</span><span style="font-weight:400;font-size:.75rem;color:var(--txt2);display:block;margin-top:.2rem">pan.moonbazaar.de5.net</span></a>
-<a href="https://github.com/wts114514/moonbazaar-auto" target="_blank" style="display:block;background:var(--bgc);border:2px solid var(--bd);padding:1rem;text-align:center;text-decoration:none;color:var(--txt);font-weight:700;box-shadow:3px 3px 0 var(--sh);border-radius:3px;transition:.2s"><i class="fas fa-magic" style="font-size:1.6rem;display:block;margin-bottom:.4rem;color:var(--purple)"></i><span data-i18n="r8">Helper 下载</span><span style="font-weight:400;font-size:.75rem;color:var(--txt2);display:block;margin-top:.2rem">GitHub Release</span></a>
-<a href="mailto:admin@moonbazaar.de5.net" style="display:block;background:var(--bgc);border:2px solid var(--bd);padding:1rem;text-align:center;text-decoration:none;color:var(--txt);font-weight:700;box-shadow:3px 3px 0 var(--sh);border-radius:3px;transition:.2s"><i class="fas fa-paper-plane" style="font-size:1.6rem;display:block;margin-bottom:.4rem;color:var(--acc)"></i><span data-i18n="r6">联系站长</span><span style="font-weight:400;font-size:.75rem;color:var(--txt2);display:block;margin-top:.2rem">admin@moonbazaar.de5.net</span></a>
-</div>
-</section>
-
-<!-- ============ 三步上手 ============ -->
-<section class="card">
-<h2 class="ct"><i class="fas fa-play-circle" style="color:var(--acc)"></i> <span data-i18n="stepTitle">三步上手</span></h2>
-<div style="display:flex;gap:1rem;flex-wrap:wrap">
-<div style="flex:1;min-width:140px;background:var(--bgc);border:2px solid var(--bd);padding:1.2rem;text-align:center;box-shadow:3px 3px 0 var(--sh);border-radius:3px;transition:.2s">
-<span style="font-family:'Orbitron';font-size:2rem;color:var(--acc);display:block">1</span><strong style="color:var(--txt)" data-i18n="s1">注册</strong><p style="font-size:.85rem" data-i18n="s1d">邮箱免费创建账户</p>
-</div>
-<div style="flex:1;min-width:140px;background:var(--bgc);border:2px solid var(--bd);padding:1.2rem;text-align:center;box-shadow:3px 3px 0 var(--sh);border-radius:3px;transition:.2s">
-<span style="font-family:'Orbitron';font-size:2rem;color:var(--acc);display:block">2</span><strong style="color:var(--txt)" data-i18n="s2">做任务</strong><p style="font-size:.85rem" data-i18n="s2d">完成问卷积分到账</p>
-</div>
-<div style="flex:1;min-width:140px;background:var(--bgc);border:2px solid var(--bd);padding:1.2rem;text-align:center;box-shadow:3px 3px 0 var(--sh);border-radius:3px;transition:.2s">
-<span style="font-family:'Orbitron';font-size:2rem;color:var(--acc);display:block">3</span><strong style="color:var(--txt)" data-i18n="s3">兑换</strong><p style="font-size:.85rem" data-i18n="s3d">消耗积分换礼品</p>
-</div>
-</div>
-<div style="text-align:center;margin-top:1.5rem">
-<a href="https://mnb.ee?ar=signup" target="_blank" style="display:inline-block;padding:.85rem 2rem;background:linear-gradient(135deg,var(--txt),var(--acc));color:#fff;border:2px solid #000;box-shadow:4px 4px 0 #000;font-family:'Orbitron';font-weight:700;text-decoration:none;border-radius:3px;transition:.15s;font-size:1rem;position:relative;overflow:hidden">
-<i class="fas fa-arrow-right"></i> <span data-i18n="start">开始赚取 Gascoin</span></a>
-</div>
-</section>
-
-<footer class="ft">
-<p><i class="fas fa-moon"></i> MoonBazaar · <span data-i18n="ftTitle">硬核任务平台</span></p>
-<p style="font-size:.85rem;margin-top:.5rem" data-i18n="ftNote">数据来自 MoonBazaar 官网，每小时自动更新</p>
-<p style="margin-top:.5rem"><i class="fas fa-envelope"></i> <a href="mailto:admin@moonbazaar.de5.net">admin@moonbazaar.de5.net</a> · <a href="https://organizations.minnit.chat/239768801276001/c//Main?mobile&popout" target="_blank">💬 聊天室</a> · <a href="https://pan.moonbazaar.de5.net/market" target="_blank">📦 网盘</a> · <a href="https://ifdian.net/a/helper" target="_blank">❤️ 爱发电</a></p>
-</footer>
+  <footer class="ft">
+    <p><i class="fas fa-moon"></i> MoonBazaar · 硬核任务平台</p>
+    <p style="font-size:.85rem;margin-top:.5rem;">数据来自 MoonBazaar 官网，每小时自动更新</p>
+    <p style="margin-top:.5rem;">
+      <a href="mailto:admin@moonbazaar.de5.net">admin@moonbazaar.de5.net</a> · 
+      <a href="https://organizations.minnit.chat/239768801276001/c//Main?mobile&popout" target="_blank">💬 聊天室</a> · 
+      <a href="https://pan.moonbazaar.de5.net/market" target="_blank">📦 网盘</a> · 
+      <a href="https://ifdian.net/a/helper" target="_blank">❤️ 爱发电</a>
+    </p>
+  </footer>
 </div>
 
 <button class="top-btn" id="topBtn"><i class="fas fa-arrow-up"></i></button>
 
 <script>
-const T={
-zh:{nav1:'📧 邮件模板',nav2:'❓ FAQ中文',nav4:'🔧 插件',nav5:'📖 教程',nav6:'📮 联系',nav7:'💬 聊天室',nav8:'📥 下载 Helper',nav9:'📦 网盘',nav10:'❤️ 赞助',
-welcome:'欢迎来到 MoonBazaar',intro:'MoonBazaar 是一个<strong>积分任务平台</strong>，通过完成问卷、试玩应用等任务赚取 <strong>Gascoin</strong> 积分，可兑换礼品卡、游戏物品、Steam 余额、现金等丰富奖励。',badge1:'🏆 周榜奖励 200 GC',badge2:'⭐ 推荐返利 5%',
-announce:'最新版本 v1.0.12 已发布！',announceLink:'查看更新日志',changelogTitle:'更新日志',
-changelog112:'修复启动后前几秒无法打字：启动还原标签页由同步 confirm() 弹窗改为底部非阻塞提示条，不再阻塞渲染线程或抢焦点；启动即可正常输入。',changelog111:'代理检测全屏弹窗改为点击穿透（遮罩 pointer-events:none），提示以右上角徽标为主，弹窗每个会话最多自动出现一次，关闭后无残留遮罩；启动输入不再被代理提示遮挡。',changelog110:'修复安装路径与旧版本清理（隔离重命名 + 日志 + 回滚）；修复 AI 插入页面与答案模板问题；恢复窗口 / 任务栏图标；兼容旧数据目录。',
-changelog105:'反馈页改为跳转 GitHub Issues；优化 KV 缓存减轻 D1 压力；修复若干已知问题。',securityTitle:'安全提示',securityDesc:'请认准官方唯一域名：<code>moonbazaar.de5.net</code>。谨防假冒钓鱼网站，不要在其他网站输入你的账号密码或卡密。',
-guarTitle:'保证不撤单',guarIntro:'勾选后，本订单在商品原价 GC 的基础上额外收取 20% 溢价。优惠券只抵扣商品基础价格，不减免这笔溢价。',guar1:'<strong>订单成功提交后</strong>，除非账户余额为负数，否则不会拒绝本次提现（包括账户被封禁、质量分不足、任务撤销等情况）。',guar2:'保证只针对<strong>本订单</strong>，不解除账户封禁，也不保证即时到账；收款资料错误时仍可能需要补充或更正资料。',guar3:'提交前仍需满足邮箱验证、商品购买条件及原有提现要求。',guar4:'如果余额为负导致拒单，退回本订单已扣 GC（<strong>包含溢价</strong>）。',guarTip:'💰 建议：大额提现时勾选此选项，防止任务被撤销导致损失',
-chatTitle:'加入我们的聊天室',chatDesc:'与其他用户交流经验、分享技巧、获取最新活动信息',chatSub:'👥 实时聊天 · 官方客服 · 互助答疑',chatBtn:'进入聊天室',
-refTitle:'推荐好友 · 赚取佣金',refSub:'分享你的专属邀请链接',refDesc:'好友赚积分，你获得 5% 佣金。受邀者额外获得 5% 加成。',copyBtn:'复制链接',
-resTitle:'帮助与资源',r1:'邮件模板',r2:'FAQ 中文',r3:'浏览器插件',r4:'教程文档',r5:'问卷教程',r6:'联系站长',r7:'聊天室',r8:'Helper 下载',r9:'国内网盘',
-stepTitle:'三步上手',s1:'注册',s1d:'邮箱免费创建账户',s2:'做任务',s2d:'完成问卷积分到账',s3:'兑换',s3d:'消耗积分换礼品',start:'开始赚取 Gascoin',ftTitle:'硬核任务平台',ftNote:'数据来自 MoonBazaar 官网，每小时自动更新',
-helperTitle:'MoonBazaar Helper 桌面助手',helperSub:'🎯 当前版本 v1.0.15 · Electron 桌面客户端。多标签浏览器 + AI 答题 + 答案模板，让问卷效率翻倍。',helperDownload:'立即下载（Windows 安装版）',helperSponsor:'爱发电赞助',helperPan:'国内镜像（网盘）',hm1:'Windows 10 / 11 (x64)',hm2:'约 75 MB',hm3:'完全免费，可选 PRO 卡密',hm4:'卡密最多绑定 2 台设备，可申请换绑',
-hf1:'AI 智能答题',hf1d:'选中题目文字，一键生成参考答案并插入输入框。支持内置云端 AI 与自备 API Key（智谱 GLM、DeepSeek、通义千问、Moonshot、OpenAI 等）。',
-hf2:'被踢记录共享',hf2d:'查询其他用户共享的被踢位置与问卷答案；做题被踢时可自动上传共享，帮大家避开雷区。',
-hf3:'答案模板库',hf3d:'保存常用答案（年龄、职业、收入等），答题时一键插入，比 AI 更快。支持导出/导入换设备。',
-hf4:'成就系统',hf4d:'完成问卷、赚取 GC、连续使用都能解锁成就；内置多套主题与自定义配色，还有 GC 收益曲线与进度条。',
-hf5:'多标签浏览器',hf5d:'内置多标签浏览器，支持分屏、网页访问历史与启动还原。左边做问卷，右边查资料，效率翻倍。',
-hf6:'防封号细节',hf6d:'代理 / VPN 检测提示（不阻塞输入）、隐藏运气游戏、请求签名校验、自动清理非必要 Cookie，减少被风控识别的风险。',
-stockTitle:'提现有货秒发',stockDesc:'绿点表示该商品或分类下有库存，支持秒发。',st1:'全品类实时库存展示',st2:'有货直接秒发，无需等待',st3:'7×24 自动处理提现',st4:'支持「保证不撤单」加成',
-stockModeTitle:'选择秒发方式',stockModeDesc:'直接使用普通 GC，不需要独立秒发余额，也不收取 16% 兑换手续费。',
-stockOpt1Title:'锁定余额 · 500 GC',stockOpt1Desc:'额外锁定固定 500 GC，30 天后将剩余锁款释放回普通余额。',
-stockOpt2Title:'保证金 · 300 GC',stockOpt2Desc:'额外支付固定 300 GC，成功发货后不退还。',
-stockRulesTitle:'规则说明',
-stockRule1:'优惠码只抵扣商品本金；额外锁款和保证金按上方显示的固定 GC 金额或商品原价比例计算。',
-stockRule2:'仍有未到期锁款时，任务撤单整笔加收 8%，优先扣锁定余额，再扣普通余额。',
-stockRule3:'已发货订单不可取消。',
-stockRule4:'提交时若售罄，则转为普通提现，不锁款、不收保证金。',
-stockRule5:'普通提现的 20% 保证不撤单选项不与秒发叠加。',
-srvTitle:'我的世界服务器',srvConnTitle:'连接方式：',srvConn:'域名 <code>mc.moonbazaar.xyz</code> 或 <code>mc.mnb.ee</code>，IP 直连 <code>45.78.68.99</code>（需加 mc.）',srvVerTitle:'游戏版本：',srvVer:'1.21.11，正版与离线均可登录',srvPvpTitle:'PvP 规则：',srvPvp:'采用 1.8 战斗机制，默认开启，无区域保护',srvFeatTitle:'辅助功能：',srvFeat:'无 tpa，无传送，无领地保护，纯生存',srvWelcome:'欢迎各位前来游玩',
-faqTitle:'常见问题',
-faq1q:'卡密怎么激活？',faq1a:'打开软件 → 侧边栏"激活 PRO" → 输入卡密 → 点激活即可。支持向上升级，不支持降级。',
-faq2q:'AI 答题收费吗？',faq2a:'内置 AI 免费用户每天 3 次，PRO 用户每天 100 次。也可以自备 API Key 无限使用，完全免费。',
-faq3q:'支持哪些系统？',faq3a:'目前只支持 Windows 10 / 11 (x64)，Mac 和 Linux 版本暂未发布。',
-faq4q:'数据会上传服务器吗？',faq4a:'问卷答案、被踢记录等可选上传用于共享。AI Key、人设等敏感内容全部本地存储，不上传服务器。',
-faq5q:'被误封了怎么办？',faq5a:'使用软件内置的"邮件助手"生成申诉邮件，通过内置浏览器登录后发送给官方客服，配合 FAQ 文档的模板效果更好。',
-faq6q:'怎么反馈 Bug 或建议？',faq6a:'打开软件 → 侧边栏"用户反馈"，或直接到 GitHub Issues 提交（支持 Bug 模板与功能建议模板），也可以在投票榜给其他建议点 👍。',
-faq7q:'换电脑后卡密能转移吗？',faq7a:'每张卡密最多绑定 2 台设备，换设备请联系 admin@moonbazaar.de5.net 申请解绑。',faq8q:'启动后前几秒不能打字？',faq8a:'v1.0.12 已修复启动阻塞；v1.0.15 新增 Windows 便携版（数据隔离在便携目录 data/），安装版自动更新优先走国内网盘直链，失败时提供非阻塞提示条与 GitHub 备用。',faq9q:'如何下载或更新？',faq9a:'安装版与便携版均可在 GitHub Releases 获取；国内用户可通过网盘 https://pan.moonbazaar.de5.net/market 下载，安装版自动更新优先使用国内直链（GitHub 仅作备用）。',faq10q:'如何赞助支持？',faq10a:'访问爱发电 https://ifdian.net/a/helper 支持开发，赞助完全自愿。'
-},
-en:{nav1:'📧 Emails',nav2:'❓ FAQ CN',nav4:'🔧 Plugin',nav5:'📖 Tutorial',nav6:'📮 Contact',nav7:'💬 Chat',nav8:'📥 Download',nav9:'📦 Pan',nav10:'❤️ Sponsor',
-welcome:'Welcome to MoonBazaar',intro:'MoonBazaar is a <strong>reward task platform</strong>. Earn <strong>Gascoin</strong> by completing surveys, redeem for gift cards, Steam balance, cash and more.',badge1:'🏆 Weekly Prize 200 GC',badge2:'⭐ Referral Bonus 5%',
-announce:'v1.0.12 Released!',announceLink:'View Changelog',changelogTitle:'Changelog',
-changelog112:'Fixed typing blocked for the first few seconds after launch: restore-tabs prompt replaced with a non-blocking bottom bar instead of a blocking confirm() dialog; input works immediately on startup.',changelog111:'Proxy warning overlay now lets clicks pass through; warning shown mainly via top-right badge; modal auto-appears at most once per session with no residual overlay after closing.',changelog110:'Fixed install path and legacy version cleanup (isolated rename + logs + rollback); fixed AI insertion and answer template issues; restored window / taskbar icon; compatible with legacy data directory.',
-changelog105:'Feedback changed to GitHub Issues; KV cache optimization to reduce D1 pressure; various bug fixes.',securityTitle:'Security Alert',securityDesc:'Please ensure the official domain: <code>moonbazaar.de5.net</code>. Beware of phishing sites. Do not enter your password or license on other websites.',
-guarTitle:'No-Rejection Guarantee',guarIntro:'When checked, this order charges an extra 20% premium on the original GC price. Coupons only apply to the base price.',guar1:'<strong>After successful submission</strong>, the withdrawal will not be rejected unless your balance is negative (including account ban, low quality score, task reversal, etc.).',guar2:'The guarantee applies <strong>only to this order</strong>. It does not lift account bans or guarantee instant delivery. Incorrect payment details may require correction.',guar3:'Email verification, purchase conditions, and existing withdrawal requirements must still be met.',guar4:'If the order is rejected due to negative balance, the deducted GC (<strong>including premium</strong>) will be refunded.',guarTip:'💰 Tip: Enable this for large withdrawals to protect against task reversals',
-chatTitle:'Join Our Chatroom',chatDesc:'Chat with other users, share tips, and get the latest event info',chatSub:'👥 Live Chat · Support · Q&A',chatBtn:'Enter Chatroom',
-refTitle:'Refer Friends · Earn Commission',refSub:'Share your invite link',refDesc:'Friends earn, you get 5% commission. Invitees get 5% bonus.',copyBtn:'Copy Link',
-resTitle:'Help & Resources',r1:'Email Templates',r2:'FAQ Chinese',r3:'Browser Plugin',r4:'Tutorial',r5:'Survey Guide',r6:'Contact Admin',r7:'Chatroom',r8:'Helper Download',r9:'Cloud Drive',
-stepTitle:'Get Started in 3 Steps',s1:'Sign Up',s1d:'Create free account',s2:'Do Tasks',s2d:'Points credited automatically',s3:'Redeem',s3d:'Spend points on items',start:'Start Earning Gascoin',ftTitle:'Hardcore Task Platform',ftNote:'Data from MoonBazaar official site, auto-updated hourly',
-helperTitle:'MoonBazaar Helper Desktop App',helperSub:'🎯 v1.0.12 · Electron desktop client. Multi-tab browser + AI answers + answer templates — double your survey efficiency.',helperDownload:'Download (Windows Installer)',helperSponsor:'Sponsor on ifdian',helperPan:'Mirror (Cloud Drive)',hm1:'Windows 10 / 11 (x64)',hm2:'~75 MB',hm3:'Free with optional PRO license',hm4:'License binds up to 2 devices, transferable on request',
-hf1:'AI Answer Assistant',hf1d:'Select a question, get an AI-generated answer and insert it. Supports built-in cloud AI or your own API key (Zhipu GLM, DeepSeek, Qwen, Moonshot, OpenAI, etc.).',
-hf2:'Kick-out Records',hf2d:'Look up shared kick-out positions and survey answers from other users; auto-upload when kicked to help others avoid traps.',
-hf3:'Answer Templates',hf3d:'Save frequent answers (age, job, income, etc.) and insert with one click — faster than AI. Import/export supported.',
-hf4:'Achievement System',hf4d:'Unlock achievements by completing surveys, earning GC, or using daily; includes multiple themes, custom colors, GC earning curve and progress bars.',
-hf5:'Multi-tab Browser',hf5d:'Built-in multi-tab browser with split screen, browsing history and session restore. Work on a survey on the left, look up info on the right.',
-hf6:'Anti-ban Details',hf6d:'Proxy / VPN detection notice (non-blocking), hide lottery games, request signature verification, auto-clear unnecessary cookies — reduce the risk of being flagged.',
-stockTitle:'Instant Withdrawal',stockDesc:'Green dot means the item or category is in stock and can be delivered instantly.',st1:'Real-time stock for all categories',st2:'Instant delivery when in stock',st3:'24/7 automated withdrawal',st4:'Supports No-Rejection Guarantee',
-stockModeTitle:'Choose Instant Mode',stockModeDesc:'Use regular GC directly. No separate instant balance, no 16% exchange fee.',
-stockOpt1Title:'Lock Balance · 500 GC',stockOpt1Desc:'Extra 500 GC locked; remaining lock releases back to regular balance after 30 days.',
-stockOpt2Title:'Deposit · 300 GC',stockOpt2Desc:'Extra 300 GC paid; not refunded after successful delivery.',
-stockRulesTitle:'Rules',
-stockRule1:'Coupons only deduct item base price; extra lock/deposit is calculated by the fixed GC amount shown above or proportional to the original price.',
-stockRule2:'If there is still an unreleased lock, any task reversal will add 8% to the whole order — locked balance deducted first, then regular balance.',
-stockRule3:'Delivered orders cannot be cancelled.',
-stockRule4:'If sold out at submission, the order converts to regular withdrawal with no lock and no deposit.',
-stockRule5:'The 20% No-Rejection option for regular withdrawals does not stack with Instant mode.',
-srvTitle:'Minecraft Server',srvConnTitle:'How to connect: ',srvConn:'Domain <code>mc.moonbazaar.xyz</code> or <code>mc.mnb.ee</code>, direct IP <code>45.78.68.99</code> (add mc. prefix)',srvVerTitle:'Game version: ',srvVer:'1.21.11, both premium and cracked accounts',srvPvpTitle:'PvP rules: ',srvPvp:'1.8 combat mechanics, enabled by default, no area protection',srvFeatTitle:'Features: ',srvFeat:'No tpa, no teleport, no land claim, pure survival',srvWelcome:'Welcome, everyone!',
-faqTitle:'FAQ',
-faq1q:'How to activate a license?',faq1a:'Open the app → sidebar "Activate PRO" → enter the code → click activate. Upgrade only, no downgrade.',
-faq2q:'Is AI answering free?',faq2a:'Built-in AI: free users get 3 uses/day, PRO users 100/day. Or bring your own API key for unlimited use.',
-faq3q:'Which systems are supported?',faq3a:'Currently Windows 10 / 11 (x64) only. Mac and Linux versions are not yet released.',
-faq4q:'Is my data uploaded?',faq4a:'Survey answers and kick-out records are optionally uploaded for sharing. AI keys, personas and other sensitive content are stored locally and never uploaded.',
-faq5q:'What if I get banned by mistake?',faq5a:'Use the built-in "Email Assistant" to generate an appeal email, then send it to official support through the built-in browser.',
-faq6q:'How to report bugs or ideas?',faq6a:'Open the app → sidebar "Feedback", or submit directly on GitHub Issues (bug report / feature request templates). You can also upvote existing suggestions.',
-faq7q:'Can I transfer my license to a new PC?',faq7a:'Each license binds up to 2 devices. Contact admin@moonbazaar.de5.net to unbind.',faq8q:'Typing blocked for the first few seconds after launch?',faq8a:'Fixed in v1.0.12: the restore-tabs prompt no longer uses a blocking confirm() dialog; it is now a non-blocking bottom bar, so input works immediately.',faq9q:'How to download or update?',faq9a:'Download the installer or portable edition from GitHub Releases, or use the mirror https://pan.moonbazaar.de5.net/market for China. The installer updates from the domestic mirror first, with GitHub only as a fallback.',faq10q:'How to sponsor?',faq10a:'Visit https://ifdian.net/a/helper to support development. Sponsorship is optional and does not affect free features.'}};
+  // 版本检测
+  async function checkLatestVersion() {
+    const current = '1.0.18';
+    try {
+      const res = await fetch('https://api.github.com/repos/wts114514/moonbazaar-auto/releases/latest');
+      const data = await res.json();
+      const latest = data.tag_name.replace('v', '');
+      if (latest !== current) {
+        document.getElementById('updateBanner').style.display = 'flex';
+        document.getElementById('updateText').textContent = `发现新版本 v${latest}（当前 v${current}）`;
+        document.getElementById('helperVersion').textContent = `v${latest}`;
+        // 更新日志
+        if (data.body) {
+          document.getElementById('changelogList').innerHTML = `
+            <div style="border-bottom:1px dashed var(--bd);padding-bottom:.8rem;">
+              <div style="font-family:'Orbitron';color:var(--txt);font-size:1.05rem;">v${latest}</div>
+              <div style="margin-top:.4rem;white-space:pre-wrap;">${data.body}</div>
+            </div>` + document.getElementById('changelogList').innerHTML;
+        }
+      }
+    } catch (e) { console.warn('版本检测失败', e); }
+  }
+  checkLatestVersion();
 
-let L=localStorage.getItem('moonLang')||'zh';
-function setLang(lang){
-document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;if(T[lang][k])el.innerHTML=T[lang][k];});
-document.getElementById('langBtn').textContent=lang==='zh'?'EN':'中';
-localStorage.setItem('moonLang',lang);L=lang;
-}
-setLang(L);
-document.getElementById('langBtn').onclick=()=>setLang(L==='zh'?'en':'zh');
+  // 留言板
+  function addGuestMsg() {
+    const name = document.getElementById('guestName').value.trim() || '匿名';
+    const msg = document.getElementById('guestMsg').value.trim();
+    if (!msg) return;
+    const list = JSON.parse(localStorage.getItem('mb_guestbook') || '[]');
+    list.unshift({ name, msg, time: new Date().toLocaleString() });
+    localStorage.setItem('mb_guestbook', JSON.stringify(list.slice(0, 50)));
+    renderGuestbook();
+    document.getElementById('guestMsg').value = '';
+  }
+  function renderGuestbook() {
+    const list = JSON.parse(localStorage.getItem('mb_guestbook') || '[]');
+    const box = document.getElementById('guestbook');
+    box.innerHTML = list.length ? list.map(i => `<div style="padding:.3rem 0;border-bottom:1px solid var(--bd);"><strong>${i.name}</strong> <span style="font-size:.75rem;color:#888;">${i.time}</span><br>${i.msg}</div>`).join('') : '<div style="color:#888;">暂无留言</div>';
+  }
+  renderGuestbook();
 
-const tb=document.getElementById('themeBtn');
-let th=localStorage.getItem('moonTheme')||'light';
-function setTheme(t){document.documentElement.setAttribute('data-theme',t);tb.textContent=t==='dark'?'☀️':'🌙';localStorage.setItem('moonTheme',t);th=t;}
-setTheme(th);
-tb.onclick=()=>setTheme(th==='light'?'dark':'light');
+  // 主题与语言
+  const tb = document.getElementById('themeBtn');
+  let th = localStorage.getItem('moonTheme') || 'light';
+  function setTheme(t) { document.documentElement.setAttribute('data-theme', t); tb.textContent = t === 'dark' ? '☀️' : '🌙'; localStorage.setItem('moonTheme', t); th = t; }
+  setTheme(th);
+  tb.onclick = () => setTheme(th === 'light' ? 'dark' : 'light');
 
-function copyRef(){const t=document.getElementById('refLink').textContent;navigator.clipboard.writeText(t).then(()=>{alert(L==='zh'?'已复制邀请链接！':'Copied!');});}
+  document.getElementById('langBtn').onclick = () => alert('多语言切换功能可基于原版保留。');
 
-const topBtn=document.getElementById('topBtn');
-window.addEventListener('scroll',()=>{topBtn.classList.toggle('show',window.scrollY>300);});
-topBtn.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+  // 回到顶部
+  const topBtn = document.getElementById('topBtn');
+  window.addEventListener('scroll', () => topBtn.classList.toggle('show', window.scrollY > 300));
+  topBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 </script>
 </body>
 </html>
