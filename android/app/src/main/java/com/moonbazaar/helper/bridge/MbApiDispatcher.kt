@@ -10,7 +10,6 @@ import android.webkit.CookieManager
 import com.moonbazaar.helper.data.AiRepository
 import com.moonbazaar.helper.data.AndroidHeartbeat
 import com.moonbazaar.helper.data.ApkIntegrity
-import com.moonbazaar.helper.data.IntegrityReport
 import com.moonbazaar.helper.data.AppConfig
 import com.moonbazaar.helper.data.MailHelper
 import com.moonbazaar.helper.data.Session
@@ -26,11 +25,16 @@ import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
+/** 完整性状态对外快照，避免公开构造函数暴露 internal 类型。 */
+data class MbIntegrityState(
+    val ok: Boolean, val signatureSha256: String, val apkSha256: String, val warning: String = ""
+)
+
 /** 桌面端 window.api 全部 IPC 通道的 Android 原生实现：配置、AI、模板、账号、站点、邮件、共享、完整性、更新。 */
 class MbApiDispatcher(
     private val context: Context,
     private val aiRepo: AiRepository,
-    private val integrityProvider: () -> IntegrityReport,
+    private val integrityProvider: () -> MbIntegrityState,
     private val onEvent: (String, String) -> Unit
 ) {
     companion object {

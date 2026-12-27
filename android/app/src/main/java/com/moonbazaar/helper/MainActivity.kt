@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.browser.customtabs.CustomTabsIntent
 import com.moonbazaar.helper.bridge.MbApiDispatcher
+import com.moonbazaar.helper.bridge.MbIntegrityState
 import com.moonbazaar.helper.bridge.MbShellBridge
 import com.moonbazaar.helper.bridge.MbTabManager
 import com.moonbazaar.helper.data.AiRepository
@@ -61,7 +62,9 @@ class MainActivity : ComponentActivity() {
         root.addView(tabContainer)
         setContentView(root)
 
-        val api = MbApiDispatcher(applicationContext, aiRepository, { integrityReport }) { channel, data ->
+        val api = MbApiDispatcher(applicationContext, aiRepository, {
+            MbIntegrityState(it.ok, it.signatureSha256, it.apkSha256, it.warning)
+        }) { channel, data ->
             shell.emit(channel, data)
         }
         shell = MbShellBridge(this, uiWebView, tabContainer, api) { integrityReport.ok }
