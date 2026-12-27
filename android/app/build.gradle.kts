@@ -8,9 +8,9 @@ plugins {
 
 // ============================================================
 // 打包参数（通过 -P 传入，缺省值见下）
-//   -PsignMode=demo|custom|none    默认 none
-//   -PversionCode=210              默认 1
-//   -PversionName=2.1.0            默认 1.0
+//   -PsignMode=custom|none         默认 none（正式发布必须 custom）
+//   -PversionCode=102              默认 102
+//   -PversionName=1.0.2            默认 1.0.2
 // ============================================================
 val signMode: String = providers.gradleProperty("signMode").orNull ?: "none"
 val versionCodeArg: Int? = providers.gradleProperty("versionCode").orNull?.toIntOrNull()
@@ -40,8 +40,8 @@ android {
         applicationId = "com.moonbazaar.helper"
         minSdk = 29
         targetSdk = 37
-        versionCode = versionCodeArg ?: 1
-        versionName = versionNameArg ?: "1.0"
+        versionCode = versionCodeArg ?: 102
+        versionName = versionNameArg ?: "1.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -71,19 +71,9 @@ android {
     }
 
     // ============================================================
-    // 签名配置
-    //   demo   : signature/example.jks（演示，硬编码）
-    //   custom : keystore.properties 或 -P 参数
-    //   none   : 不签名（产出 *-unsigned.apk）
+    // 签名配置：正式发布只接受 custom（CI Secrets 注入的官方 keystore）
     // ============================================================
     signingConfigs {
-        create("demo") {
-            storeFile = rootProject.file("signature/example.jks")
-            storePassword = "example@123."
-            keyAlias = "example"
-            keyPassword = "examp1e"
-        }
-
         if (signMode == "custom") {
             create("custom") {
                 val sf = resolveKeystoreFile(signProp("storeFile"))
@@ -104,12 +94,8 @@ android {
 
     buildTypes {
         release {
-            signingConfig = when (signMode) {
-                "demo"   -> signingConfigs.getByName("demo")
-                "custom" -> signingConfigs.getByName("custom")
-                else     -> null
-            }
-            // v1.0.0 防逆向：R8 全量混淆 + 资源收缩 + 移除日志代码
+            signingConfig = if (signMode == "custom") signingConfigs.getByName("custom") else null
+            // R8 全量混淆 + 资源收缩 + 移除日志代码
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -123,13 +109,7 @@ android {
         }
         debug {
             buildConfigField("boolean", "INTEGRITY_CHECK_ENABLED", "false")
-        }
-
-        debug {
-            // 仅 debug 变体额外带上模拟器可用的 ABI（x86_64 / x86）。
-            // 原因：flavor 按 ABI 分包后，若 IDE 选中 arm32Debug，
-            // 在 x86_64 模拟器上会因 ABI 不兼容而无法安装，导致无法直接调试。
-            // release 不受影响，仍严格按 flavor 的 ABI 分包。
+            // 仅 debug 变体额外带上模拟器可用的 ABI（x86_64 / x86）
             ndk { abiFilters += listOf("x86_64", "x86") }
         }
     }

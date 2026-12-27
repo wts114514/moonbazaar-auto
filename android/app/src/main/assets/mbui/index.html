@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>MoonBazaar Helper</title>
+<script src="tailwind.min.js"></script>
+<link href="fa/css/all.min.css" rel="stylesheet">
+<link href="android.css" rel="stylesheet">
+<script src="android-bridge.js"></script>
+<style>
+  .hidden { display: none !important; }
+  :root { --primary: #2993c7; --accent: #f1c40f; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 0; }
+  webview { display: flex; width: 100%; height: 100%; }
+
+  #titlebar { height: 40px; background: #f1f5f9; display: flex; align-items: stretch; -webkit-app-region: drag; user-select: none; flex-shrink: 0; border-bottom: 1px solid #e2e8f0; }
+  #titlebar button, #titlebar .tab-item, #titlebar input, #tab-bar { -webkit-app-region: no-drag; }
+  #tab-bar { display: flex; align-items: flex-end; gap: 2px; padding: 0 8px; flex: 1; overflow-x: auto; overflow-y: hidden; height: 40px; }
+  #tab-bar::-webkit-scrollbar { height: 0; }
+  .tab-item { display: flex; align-items: center; gap: 6px; padding: 0 10px; height: 32px; border-radius: 6px 6px 0 0; cursor: pointer; font-size: 12px; white-space: nowrap; max-width: 200px; min-width: 100px; transition: background 0.15s; align-self: flex-end; color: #475569; }
+  .tab-item:hover { background: rgba(0,0,0,0.05); }
+  .tab-item.active { background: #ffffff; color: #0f172a; font-weight: 600; box-shadow: 0 -1px 3px rgba(0,0,0,0.05); }
+  .tab-item .tab-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab-item .tab-close { width: 16px; height: 16px; border-radius: 3px; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 10px; transition: all 0.15s; }
+  .tab-item .tab-close:hover { background: #ef4444; color: #fff; }
+  .tab-item .tab-split-icon { font-size: 9px; color: var(--primary); }
+  .tab-add { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12px; border-radius: 6px; cursor: pointer; align-self: center; margin-left: 4px; transition: all 0.15s; }
+  .tab-add:hover { background: rgba(0,0,0,0.05); color: var(--primary); }
+
+  .win-btn { width: 46px; height: 40px; display: flex; align-items: center; justify-content: center; color: #475569; font-size: 11px; cursor: pointer; transition: background 0.15s; border: none; background: transparent; }
+  .win-btn:hover { background: rgba(0,0,0,0.06); }
+  .win-btn.close:hover { background: #e81123; color: #fff; }
+
+  .sidebar-item:hover { background: rgba(41,147,199,0.1); }
+  .sidebar-item.active { background: linear-gradient(135deg, var(--primary), #154963); color: #fff; }
+  .premium-badge { background: linear-gradient(135deg, #f1c40f, #f39c12); color: #000; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 900; margin-left: auto; }
+
+  .theme-card { cursor: pointer; padding: 8px; border-radius: 10px; transition: all 0.2s; border: 2px solid transparent; position: relative; }
+  .theme-card:hover { transform: translateY(-2px); }
+  .theme-card.selected { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(41,147,199,0.2); }
+  .theme-card.locked { cursor: not-allowed; opacity: 0.5; }
+  .theme-card.locked:hover { transform: none; }
+  .theme-card .lock-icon { position: absolute; top: 12px; right: 12px; font-size: 14px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+
+  .locked-overlay { position: absolute; inset: 0; background: rgba(255,255,255,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; z-index: 10; }
+  .locked-parent { position: relative; }
+  .locked-parent.locked > *:not(.locked-overlay) { filter: blur(3px); opacity: 0.4; pointer-events: none; }
+  .locked-parent:not(.locked) .locked-overlay { display: none; }
+
+  .tutorial-content h2 { font-size: 1.15rem; font-weight: 800; color: #154963; margin: 1.2rem 0 0.6rem; padding-bottom: 0.4rem; border-bottom: 2px solid #e2e8f0; }
+  .tutorial-content h3 { font-size: 1rem; font-weight: 700; color: #334155; margin: 0.8rem 0 0.4rem; }
+  .tutorial-content p, .tutorial-content li { font-size: 0.9rem; line-height: 1.7; color: #475569; }
+  .tutorial-content code { background: #f1f5f9; padding: 0.1rem 0.4rem; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #dc2626; }
+  .tutorial-content ul { list-style: disc; padding-left: 1.4rem; margin: 0.4rem 0; }
+
+  .webview-wrapper { position: absolute; inset: 0; display: none; flex-direction: row; }
+  .webview-wrapper.active { display: flex; }
+  .webview-wrapper.single .pane-main { width: 100%; }
+  .webview-wrapper.single .pane-split { display: none; }
+  .webview-wrapper.split .pane-main { width: 50%; border-right: 2px solid var(--primary); }
+  .webview-wrapper.split .pane-split { width: 50%; display: flex; }
+  .webview-pane { position: relative; height: 100%; overflow: hidden; transition: box-shadow 0.2s; }
+  .webview-pane.active-pane { box-shadow: inset 0 0 0 2px var(--primary); }
+  .webview-pane .pane-label { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 10; background: var(--primary); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 10px; border-radius: 10px; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+  .webview-wrapper.split .webview-pane.active-pane .pane-label { opacity: 1; }
+  .webview-pane webview { width: 100%; height: 100%; }
+  #nav-split.active { background: var(--primary); color: #fff; }
+
+  #split-modal { position: fixed; inset: 0; background: rgba(21, 73, 99, 0.75); z-index: 2000; display: none; align-items: center; justify-content: center; }
+  #split-modal.show { display: flex; }
+  .split-modal-box { background: #fff; border: 3px solid #000; box-shadow: 8px 8px 0 #000; width: 90%; max-width: 520px; max-height: 80vh; display: flex; flex-direction: column; border-radius: 4px; animation: fadeInModal 0.2s ease-out; }
+  @keyframes fadeInModal { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+  .split-modal-header { padding: 16px 20px; border-bottom: 2px solid #000; display: flex; justify-content: space-between; align-items: center; background: #f1f5f9; }
+  .split-modal-header h3 { font-size: 1.1em; margin: 0; color: #154963; }
+  .split-modal-close { background: none; border: none; font-size: 1.8em; cursor: pointer; line-height: 1; color: #666; transition: 0.15s; }
+  .split-modal-close:hover { color: #ef4444; }
+  .split-modal-list { flex: 1; overflow-y: auto; padding: 12px 16px; min-height: 100px; }
+  .split-option { padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; margin-bottom: 8px; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.15s; background: #fff; }
+  .split-option:hover { border-color: var(--primary); background: #f0f8ff; transform: translateX(3px); }
+  .split-option i { color: var(--primary); font-size: 1.1em; width: 20px; text-align: center; flex-shrink: 0; }
+  .split-option .split-option-text { flex: 1; min-width: 0; }
+  .split-option .split-option-title { font-weight: 700; color: #154963; font-size: 0.92em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .split-option .split-option-desc { font-size: 0.75em; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .split-modal-section { font-size: 0.75em; color: #94a3b8; padding: 8px 4px 4px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .split-modal-footer { padding: 12px 16px; border-top: 2px solid #eee; display: flex; gap: 8px; background: #fafafa; }
+  .split-modal-footer button { flex: 1; padding: 10px; font-weight: 700; cursor: pointer; border-radius: 4px; transition: 0.1s; }
+  .btn-custom-url { border: 2px solid #154963; background: #fff; color: #154963; }
+  .btn-custom-url:hover { background: #f0f8ff; }
+  .btn-cancel-split { border: 2px solid #000; background: #154963; color: #fff; box-shadow: 3px 3px 0 #000; }
+  .btn-cancel-split:hover { background: #1f7cac; }
+
+  #shortcut-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 3000; display: none; align-items: center; justify-content: center; }
+  #shortcut-modal.show { display: flex; }
+  .shortcut-box { background: #fff; border-radius: 14px; padding: 28px 32px; max-width: 480px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.4); animation: fadeInModal 0.2s ease-out; }
+  .shortcut-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+  .shortcut-row:last-child { border-bottom: none; }
+  .shortcut-key { background: #f1f5f9; color: #475569; padding: 4px 10px; border-radius: 6px; font-family: monospace; font-size: 12px; font-weight: 700; border: 1px solid #e2e8f0; }
+
+  #gc-progress-wrapper { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(0,0,0,0.03); font-size: 10px; display: none; }
+  #gc-progress-wrapper.show { display: block; }
+  #gc-progress-bar-track { width: 100%; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  #gc-progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 3px; transition: width 0.5s ease-out; }
+
+  #mb-input-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 5000; display: none; align-items: center; justify-content: center; }
+  #mb-input-modal.show { display: flex; }
+  #mb-input-modal .mb-input-box { background: #fff; border-radius: 16px; padding: 24px; max-width: 440px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.4); animation: fadeInModal 0.2s ease-out; }
+
+  /* 非阻塞通知（Toast）与自定义确认弹窗：替代原生 alert/confirm，不阻塞渲染线程 */
+  #mb-toast-container { position: fixed; top: 52px; right: 16px; z-index: 12000; display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: 380px; }
+  .mb-toast-item { background: #0f172a; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; line-height: 1.5; box-shadow: 0 10px 30px rgba(0,0,0,0.25); pointer-events: auto; animation: fadeInModal 0.18s ease-out; word-break: break-word; }
+  .mb-toast-item.success { background: #15803d; }
+  .mb-toast-item.error { background: #b91c1c; }
+  .mb-toast-item.warn { background: #b45309; }
+  #mb-confirm-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 11500; display: none; align-items: center; justify-content: center; }
+  #mb-confirm-modal.show { display: flex; }
+  .mb-confirm-box { background: #fff; border-radius: 16px; padding: 24px; max-width: 440px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.4); animation: fadeInModal 0.2s ease-out; }
+  #cloud-config-bar { flex-shrink: 0; }
+  /* 侧边栏折叠（v1.0.18）：折叠成窄图标栏，仅图标 + tooltip + 当前高亮，文字与 Logo 文字隐藏 */
+  #sidebar.collapsed { width: 4.5rem !important; }
+  #sidebar.collapsed .sidebar-item span:not(.premium-badge) { display: none; }
+  #sidebar.collapsed .sidebar-item { justify-content: center; padding-left: 0; padding-right: 0; }
+  #sidebar.collapsed .sidebar-item i { margin: 0; }
+  #sidebar.collapsed #sidebar-logo-text { display: none; }
+  #sidebar.collapsed #sidebar-footer { display: none; }
+  #sidebar.collapsed #sidebar-toggle { margin-left: 0; }
+  /* 更新提示条：容器不吞点击，仅按钮可交互（非阻塞提示条） */
+  #update-banner { pointer-events: none; }
+  #update-banner button { pointer-events: auto; }
+
+  #onboarding-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 6000; display: none; align-items: center; justify-content: center; }
+  #onboarding-modal.show { display: flex; }
+  .onboarding-box { background: #fff; border-radius: 20px; max-width: 560px; width: 92%; max-height: 90vh; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.5); animation: fadeInModal 0.25s ease-out; display: flex; flex-direction: column; }
+  .ob-step { padding: 40px 40px 24px; flex: 1; overflow-y: auto; }
+  .ob-icon-circle { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; margin: 0 auto 24px; background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 60%, #000)); color: #fff; }
+  .ob-dots { display: flex; justify-content: center; gap: 8px; padding: 16px 0; }
+  .ob-dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; transition: all 0.3s; }
+  .ob-dot.active { width: 24px; border-radius: 4px; background: var(--primary); }
+  .ob-footer { padding: 16px 40px 32px; display: flex; gap: 10px; }
+
+  .ai-mode-card { cursor: pointer; padding: 14px; border: 2px solid #e2e8f0; border-radius: 12px; transition: all 0.2s; display: flex; align-items: flex-start; gap: 12px; background: #fff; }
+  .ai-mode-card:hover { border-color: var(--primary); background: #f0f9ff; }
+  .ai-mode-card.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, #fff); box-shadow: 0 0 0 3px rgba(41,147,199,0.15); }
+  .ai-mode-card .mode-icon { font-size: 24px; width: 40px; text-align: center; flex-shrink: 0; }
+  .ai-mode-card .mode-title { font-weight: 800; font-size: 14px; margin-bottom: 2px; color: #334155; }
+  .ai-mode-card .mode-desc { font-size: 12px; color: #64748b; line-height: 1.5; }
+
+  .fas, .far, .fab { font-style: normal; }
+
+  /* 代理徽标 */
+  #proxy-warning-bar {
+    position: fixed; top: 48px; right: 16px; z-index: 9990;
+    display: flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, #dc2626, #b91c1c); color: #fff;
+    padding: 8px 14px; border-radius: 999px;
+    font-weight: 700; font-size: 12px;
+    box-shadow: 0 8px 24px rgba(220,38,38,0.4);
+    cursor: pointer; user-select: none;
+    transition: transform 0.15s, box-shadow 0.15s;
+    pointer-events: auto;
+  }
+  #proxy-warning-bar:hover { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(220,38,38,0.5); }
+  #proxy-warning-bar .proxy-close { margin-left: 4px; opacity: 0.7; padding: 2px 4px; border-radius: 4px; }
+  #proxy-warning-bar .proxy-close:hover { opacity: 1; background: rgba(255,255,255,0.2); }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+<!-- 代理警告：右上角常驻徽标 -->
+<div id="proxy-warning-bar" class="hidden" onclick="showProxyModal()" title="点击查看详情">
+  <i class="fas fa-exclamation-triangle"></i>
+  <span data-i18n="proxyWarningShort">检测到 Proxy / VPN</span>
+  <button class="proxy-close" id="proxy-bar-close" title="隐藏">
+    <i class="fas fa-times text-xs"></i>
+  </button>
+</div>
+
+<!-- 代理警告：红色全屏弹窗（遮罩点击穿透，仅弹框本体接收点击，避免吞掉输入框焦点） -->
+<div id="proxy-modal" class="hidden fixed inset-0 bg-black/70 z-[10000] items-center justify-center pointer-events-none">
+  <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl border-4 border-red-500 text-center flex flex-col items-center pointer-events-auto">
+    <div class="text-red-500 text-6xl mb-4"><i class="fas fa-shield-virus"></i></div>
+    <h2 class="text-2xl font-black text-slate-900 mb-2" data-i18n="proxyModalTitle">检测到代理 / VPN</h2>
+    <p class="text-sm text-slate-600 mb-6 leading-relaxed" data-i18n="proxyModalDesc">
+      系统检测到您当前正在使用代理或 VPN。问卷商可能会因此拒绝您的答卷或封禁账号，建议关闭代理后再做问卷。
+    </p>
+    <!-- 出口 IP 动态显示区域 -->
+    <div id="proxy-modal-ipinfo" class="hidden w-full"></div>
+    
+    <button onclick="closeProxyModal()" class="mt-6 w-full bg-red-600 text-white font-bold py-3 rounded-xl hover:bg-red-700 transition" data-i18n="proxyModalBtn">我已知晓，继续做题</button>
+  </div>
+</div>
+
+<!-- 云端公告条 -->
+<div id="cloud-announcement" class="hidden bg-gradient-to-r from-sky-500 to-blue-600 text-white px-4 py-2 text-sm font-bold flex items-center justify-between" style="flex-shrink: 0;">
+  <span><i class="fas fa-bullhorn mr-2"></i><span id="cloud-announcement-text"></span></span>
+  <button id="cloud-announcement-close" class="text-white/80 hover:text-white"><i class="fas fa-times"></i></button>
+</div>
+
+<!-- 云端配置状态条：非阻塞横幅，失败时给出明确原因与手动「重试」入口；支持关闭本次 / 记住忽略 -->
+<div id="cloud-config-bar" class="hidden bg-amber-50 border-b border-amber-200 text-amber-800 px-4 py-2 text-xs items-center justify-between gap-3">
+  <span class="flex items-center"><i class="fas fa-cloud-arrow-down mr-2"></i><span id="cloud-config-text">云端配置同步中...</span></span>
+  <span class="flex items-center gap-2 whitespace-nowrap">
+    <button id="cloud-config-retry" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1 rounded text-xs"><i class="fas fa-rotate-right mr-1"></i>重试</button>
+    <button id="cloud-config-ignore" class="text-amber-700 hover:text-amber-900 font-bold px-2 py-1 rounded text-xs" title="本次不再提示">忽略本次</button>
+    <button id="cloud-config-close" class="text-amber-700 hover:text-amber-900 font-bold px-2 py-1 rounded text-xs hover:bg-amber-100" title="关闭提示">&times;</button>
+  </span>
+</div>
+
+<!-- v1.0.19 完整性非阻塞告警条：校验失败仅提示 + 导出日志，不阻断启动与输入 -->
+<div id="integrity-banner" class="hidden bg-red-50 border-b border-red-200 text-red-800 px-4 py-2 text-xs flex items-center justify-between gap-3">
+  <span><i class="fas fa-shield-triangle mr-2"></i><span id="integrity-banner-text">完整性校验未通过，自动更新已禁用</span></span>
+  <span class="flex gap-2 whitespace-nowrap">
+    <button id="integrity-banner-recheck" class="bg-red-500 text-white font-bold px-2 py-1 rounded">重新校验</button>
+    <button id="integrity-banner-export" class="bg-white border border-red-200 text-red-700 font-bold px-2 py-1 rounded">导出日志</button>
+    <button id="integrity-banner-close" class="text-red-700 hover:text-red-900 font-bold px-1">&times;</button>
+  </span>
+</div>
+
+<!-- 顶部标题栏 -->
+<div id="titlebar">
+  <div id="tab-bar"></div>
+  <div class="flex items-center" style="flex-shrink: 0;">
+    <button class="win-btn" id="win-min" title="最小化"><i class="fas fa-minus"></i></button>
+    <button class="win-btn" id="win-max" title="最大化"><i class="far fa-square" id="win-max-icon"></i></button>
+    <button class="win-btn close" id="win-close" title="关闭"><i class="fas fa-times"></i></button>
+  </div>
+</div>
+
+<!-- 主体 -->
+<div class="flex" style="height: calc(100vh - 40px);">
+
+  <aside id="sidebar" class="w-56 bg-white border-r border-slate-200 flex flex-col flex-shrink-0 transition-all duration-200">
+    <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+      <div id="sidebar-logo-text" class="min-w-0 overflow-hidden">
+        <div class="text-lg font-black tracking-wider text-slate-900 whitespace-nowrap">Moon<span style="color:var(--primary);">Bazaar</span></div>
+        <div class="text-xs text-slate-400 mt-0.5 whitespace-nowrap">Android Helper</div>
+      </div>
+      <button id="sidebar-toggle" class="ml-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md px-2 py-1 text-sm flex-shrink-0" title="折叠/展开侧边栏"><i class="fas fa-angles-left"></i></button>
+    </div>
+    <nav id="sidebar-nav" class="flex-1 p-2 space-y-1 overflow-y-auto">
+      <button data-page="home" title="主页" class="sidebar-item active w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-home w-4"></i> <span data-i18n="menuHome">主页</span></button>
+      <button data-page="kickout" title="被踢记录" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-skull-crossbones w-4"></i> <span data-i18n="menuKickout">被踢记录</span></button>
+      <button data-page="surveys" title="问卷记录" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-bookmark w-4"></i> <span data-i18n="menuSurveys">问卷记录</span></button>
+      <button data-page="echo" title="回声洞" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-comment-dots w-4"></i> <span data-i18n="menuEcho">回声洞</span></button>
+      <button data-page="email" title="邮件助手" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-envelope-open-text w-4"></i> <span data-i18n="menuEmail">邮件助手</span></button>
+      <button data-page="site" title="站点数据" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-chart-line w-4"></i> <span>站点数据</span></button>
+      <button data-page="accounts" title="多账号" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-users w-4"></i> <span>多账号</span></button>
+      <button data-page="templates" title="答案模板" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-layer-group w-4"></i> <span data-i18n="menuTemplates">答案模板</span></button>
+      <button data-page="achievements" title="成就" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-trophy w-4"></i> <span data-i18n="menuAchievements">成就</span> <span id="ach-badge" class="premium-badge" style="display:none;">0</span></button>
+      <button data-page="history" title="历史记录" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-clock-rotate-left w-4"></i> <span data-i18n="menuHistory">历史记录</span></button>
+      <button data-page="tutorial" title="使用教程" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-graduation-cap w-4"></i> <span data-i18n="menuTutorial">使用教程</span></button>
+      <button data-page="theme" title="主题" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-palette w-4"></i> <span data-i18n="menuTheme">主题</span></button>
+      <button data-page="premium" title="激活 PRO" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-crown w-4 text-yellow-500"></i> <span data-i18n="menuPremium">激活 PRO</span> <span id="premium-badge" class="premium-badge" style="display:none;">✓</span></button>
+      <button data-page="feedback" title="用户反馈" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-comment-medical w-4"></i> <span data-i18n="menuFeedback">用户反馈</span></button>
+      <button data-page="about" title="关于" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-circle-info w-4"></i> <span data-i18n="menuAbout">关于</span></button>
+      <button data-page="settings" title="设置" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-cog w-4"></i> <span data-i18n="menuSettings">设置</span></button>
+    </nav>
+    <div id="sidebar-footer" class="p-3 border-t border-slate-100 text-xs text-slate-400 text-center">
+      <div id="status-text">未激活</div>
+      <div>v<span id="app-version">1.0.2</span></div>
+      <div id="gc-progress-wrapper">
+        <div class="flex justify-between">
+          <span>GC 目标</span>
+          <span id="gc-progress-text">0 / 0</span>
+        </div>
+        <div id="gc-progress-bar-track">
+          <div id="gc-progress-bar-fill" style="width:0%;"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="flex-1 relative overflow-hidden">
+    <div id="update-banner" class="hidden absolute top-0 left-0 right-0 z-20 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-4 py-2 text-sm font-bold flex items-center justify-between">
+      <span style="pointer-events:none;"><i class="fas fa-arrow-circle-down mr-2"></i><span id="update-text">发现新版本</span></span>
+      <div class="flex items-center gap-2">
+        <button id="update-pan-btn" class="hidden bg-white text-green-700 px-3 py-1 rounded font-bold text-xs">网盘直链下载</button>
+        <button id="update-github-btn" class="hidden bg-white/90 text-slate-800 px-3 py-1 rounded font-bold text-xs">GitHub 备用</button>
+        <button id="update-install-btn" class="hidden bg-white text-green-700 px-3 py-1 rounded font-bold text-xs">重启安装</button>
+        <button id="update-retry-btn" class="hidden bg-white/90 text-slate-800 px-3 py-1 rounded font-bold text-xs">重试</button>
+        <button id="update-ignore-btn" class="hidden bg-white/90 text-slate-800 px-3 py-1 rounded font-bold text-xs">忽略</button>
+        <button id="update-close-btn" class="text-white/80 hover:text-white px-1"><i class="fas fa-times"></i></button>
+      </div>
+    </div>
+
+    <!-- 主页 -->
+    <section id="page-home" class="absolute inset-0 flex flex-col">
+      <div class="flex items-center gap-1 px-3 py-2 bg-white border-b border-slate-200 flex-shrink-0">
+        <button id="nav-back" class="w-8 h-8 rounded hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition" title="后退"><i class="fas fa-arrow-left text-slate-600"></i></button>
+        <button id="nav-forward" class="w-8 h-8 rounded hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition" title="前进"><i class="fas fa-arrow-right text-slate-600"></i></button>
+        <button id="nav-reload" class="w-8 h-8 rounded hover:bg-slate-100 transition" title="刷新"><i class="fas fa-rotate-right text-slate-600"></i></button>
+        <button id="nav-home" class="w-8 h-8 rounded hover:bg-slate-100 transition" title="主页"><i class="fas fa-home text-slate-600"></i></button>
+        <input id="nav-url" type="text" class="flex-1 border border-slate-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-sky-500 bg-slate-50 focus:bg-white transition" placeholder="输入网址...">
+        <button id="nav-go" class="px-3 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-sm font-bold text-slate-600 transition" title="打开"><i class="fas fa-arrow-right"></i></button>
+        <button id="nav-split" class="px-3 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-sm font-bold text-slate-600 transition" title="分屏（Ctrl+Shift+D）"><i class="fas fa-columns"></i></button>
+      </div>
+      <div id="webview-container" class="flex-1 relative bg-white"></div>
+    </section>
+
+    <!-- 被踢记录 -->
+    <section id="page-kickout" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <h1 class="text-2xl font-black mb-2 text-slate-900">💀 <span data-i18n="menuKickout">被踢记录</span></h1>
+      <p class="text-sm text-slate-500 mb-6">查看其他用户分享的被踢位置</p>
+      <div class="max-w-3xl space-y-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <div class="flex gap-2">
+            <input id="kick-lookup-code" type="text" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono" placeholder="输入问卷编号">
+            <button id="kick-lookup-btn" class="text-white font-bold px-6 py-2 rounded-lg transition" style="background:var(--primary);"><i class="fas fa-search mr-1"></i>查询</button>
+          </div>
+        </div>
+        <div id="kick-stats-box" class="hidden"></div>
+        <div id="kick-results" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- 问卷记录 -->
+    <section id="page-surveys" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <h1 class="text-2xl font-black mb-2 text-slate-900">📚 <span data-i18n="menuSurveys">问卷记录</span></h1>
+      <p class="text-sm text-slate-500 mb-6">查看其他用户分享的问卷答案</p>
+      <div class="max-w-3xl space-y-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <div class="flex gap-2">
+            <input id="survey-lookup-code" type="text" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono" placeholder="输入问卷编号">
+            <button id="survey-lookup-btn" class="text-white font-bold px-6 py-2 rounded-lg transition" style="background:var(--primary);"><i class="fas fa-search mr-1"></i>查询</button>
+          </div>
+        </div>
+        <div id="survey-results" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- 回声洞 -->
+    <section id="page-echo" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <h1 class="text-2xl font-black mb-2 text-slate-900">📢 <span data-i18n="menuEcho">回声洞</span></h1>
+      <p class="text-sm text-slate-500 mb-6">所有人都能看，PRO 用户可以留言</p>
+      <div class="max-w-3xl space-y-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 locked-parent" id="echo-post-box">
+          <div class="locked-overlay">
+            <i class="fas fa-lock text-3xl mb-2 text-slate-400"></i>
+            <div class="font-bold text-slate-700" data-i18n="needPro">激活 PRO 后才能留言</div>
+            <button onclick="document.querySelector('[data-page=premium]').click()" class="mt-3 text-white px-6 py-2 rounded-lg font-bold" style="background:var(--primary);" data-i18n="activateNow">立即激活</button>
+          </div>
+          <label class="block text-sm font-bold mb-2">昵称（可选）</label>
+          <input id="echo-nickname" type="text" maxlength="20" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3" placeholder="默认：匿名用户">
+          <label class="block text-sm font-bold mb-2">内容</label>
+          <textarea id="echo-content" rows="4" maxlength="500" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="说点什么..."></textarea>
+          <div class="flex justify-between items-center mt-3">
+            <span id="echo-count" class="text-xs text-slate-400">0 / 500</span>
+            <button id="echo-submit" class="text-white font-bold px-6 py-2 rounded-lg" style="background:var(--primary);"><i class="fas fa-paper-plane mr-1"></i>发布</button>
+          </div>
+        </div>
+        <div id="echo-list" class="space-y-3">
+          <div class="text-center text-slate-400 py-8">加载中...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 邮件助手 -->
+    <section id="page-email" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <h1 class="text-2xl font-black mb-2 text-slate-900">📧 <span data-i18n="menuEmail">邮件助手</span></h1>
+      <p class="text-sm text-slate-500 mb-6">遇到封号/提现问题？AI 帮你生成一封得体的申诉邮件；也可接入自己的邮箱直接收验证码/申诉回复</p>
+
+      <!-- 标准邮箱接入（IMAP / POP3 / Exchange，v1.0.18） -->
+      <div class="max-w-4xl bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="font-bold text-base text-slate-800"><i class="fas fa-inbox mr-2" style="color:var(--primary);"></i>标准邮箱接入（IMAP / POP3 / Exchange）</h2>
+          <button id="mail-account-add" class="text-sm text-white font-bold px-4 py-2 rounded-lg" style="background:var(--primary);"><i class="fas fa-plus mr-1"></i>添加邮箱</button>
+        </div>
+        <p class="text-xs text-slate-400 mb-4">凭据（授权码/密码）仅加密保存在本机，绝不上传服务器；用于拉取收件箱中的验证码、申诉回复，不影响云端收信与 Brevo 发信。</p>
+        <div id="mail-account-list" class="space-y-2"></div>
+        <div id="mail-account-form" class="hidden border-t border-slate-100 pt-4 mt-4 space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold block mb-1">账户名称</label>
+              <input id="mail-cfg-label" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="例如 QQ 邮箱">
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">协议</label>
+              <select id="mail-cfg-type" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <option value="imap">IMAP（推荐）</option>
+                <option value="pop3">POP3</option>
+                <option value="exchange">Exchange</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">主机</label>
+              <input id="mail-cfg-host" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="imap.qq.com">
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">端口</label>
+              <input id="mail-cfg-port" type="number" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="993">
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">账号</label>
+              <input id="mail-cfg-user" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="you@example.com">
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">授权码 / 密码</label>
+              <input id="mail-cfg-pass" type="password" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="授权码">
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-sm cursor-pointer"><input id="mail-cfg-tls" type="checkbox" checked class="w-4 h-4"> 使用 TLS</label>
+          <div id="mail-cfg-exchange-extra" class="hidden space-y-3">
+            <label class="text-xs font-bold block">Graph Token（Exchange 专用，OAuth Bearer）</label>
+            <input id="mail-cfg-graph-token" type="password" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="eyJ...">
+          </div>
+          <div class="flex gap-2">
+            <button id="mail-cfg-save" class="text-white font-bold px-5 py-2 rounded-lg text-sm" style="background:var(--primary);"><i class="fas fa-save mr-1"></i>保存</button>
+            <button id="mail-cfg-test" class="bg-slate-100 text-slate-700 font-bold px-5 py-2 rounded-lg text-sm hover:bg-slate-200"><i class="fas fa-plug mr-1"></i>测试连接</button>
+            <button id="mail-cfg-cancel" class="bg-slate-100 text-slate-500 font-bold px-4 py-2 rounded-lg text-sm">取消</button>
+          </div>
+          <div id="mail-cfg-result" class="text-xs text-slate-500"></div>
+        </div>
+      </div>
+
+      <!-- 收件箱拉取结果 -->
+      <div id="mail-inbox-box" class="max-w-4xl bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-6 hidden">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="font-bold text-base text-slate-800"><i class="fas fa-envelope-open-text mr-2" style="color:var(--primary);"></i>收件箱（最近邮件）</h2>
+          <button id="mail-inbox-close" class="text-slate-400 hover:text-slate-600">&times;</button>
+        </div>
+        <div id="mail-inbox-list" class="space-y-2 text-sm"></div>
+      </div>
+
+      <div class="max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+          <label class="block text-sm font-bold mb-2">问题类型</label>
+          <select id="email-reason" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-4">
+            <option value="multiple_accounts">多账号违规</option>
+            <option value="vpn_detected">被检测到 VPN / 代理</option>
+            <option value="task_reversal">任务撤销导致余额为负</option>
+            <option value="withdraw_rejected">提现被拒</option>
+            <option value="account_banned">账号被永久封禁</option>
+            <option value="custom">其他（自定义）</option>
+          </select>
+          <label class="block text-sm font-bold mb-2">你的账号</label>
+          <input id="email-account" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-4" placeholder="例如 nine1">
+          <label class="block text-sm font-bold mb-2">补充说明（可选）</label>
+          <textarea id="email-extra" rows="4" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-4" placeholder="例如：我一直正常做任务，从未违规..."></textarea>
+          <button id="email-generate" class="w-full text-white font-bold py-3 rounded-lg transition" style="background:linear-gradient(135deg,var(--primary),#154963);"><i class="fas fa-magic mr-2"></i>AI 生成邮件</button>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col">
+          <label class="block text-sm font-bold mb-2">生成的邮件（可编辑）</label>
+          <textarea id="email-output" rows="18" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono flex-1" placeholder="点击左侧按钮生成..."></textarea>
+          <div class="flex gap-2 mt-4">
+            <button id="email-copy" class="flex-1 bg-slate-100 text-slate-700 font-bold py-2 rounded-lg hover:bg-slate-200 transition text-sm"><i class="fas fa-copy mr-1"></i>复制</button>
+            <button id="email-send" class="flex-1 text-white font-bold py-2 rounded-lg transition text-sm" style="background:var(--primary);"><i class="fas fa-paper-plane mr-1"></i>打开邮件客户端</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- v1.0.19 站点数据面板 + 游戏安全控制 -->
+    <section id="page-site" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <div class="flex items-center justify-between mb-2 max-w-5xl">
+        <h1 class="text-2xl font-black text-slate-900">📊 站点数据</h1>
+        <div class="flex gap-2">
+          <button id="site-refresh" class="text-white font-bold px-4 py-2 rounded-lg text-sm" style="background:var(--primary);"><i class="fas fa-rotate-right mr-1"></i>刷新</button>
+          <button id="site-ban-check" class="bg-slate-100 text-slate-700 font-bold px-4 py-2 rounded-lg text-sm hover:bg-slate-200"><i class="fas fa-shield-halved mr-1"></i>检测封禁</button>
+        </div>
+      </div>
+      <p class="text-sm text-slate-500 mb-4 max-w-5xl">只读直连官网接口，使用当前账号的加密 Cookie，不硬编码站点 token；接口失败时自动回退内置浏览器展示。</p>
+      <div id="site-ban-banner" class="hidden max-w-5xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm mb-4 font-bold"></div>
+      <div id="site-fallback" class="hidden max-w-5xl bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg text-sm mb-4"></div>
+      <div id="site-dashboard" class="max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h2 class="font-bold mb-3">账户状态</h2><div id="site-account" class="text-sm text-slate-600">点击「刷新」加载</div></div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h2 class="font-bold mb-3">GC 余额 / 地区</h2><div id="site-balance" class="text-sm text-slate-600">—</div></div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h2 class="font-bold mb-3">交易流水（动态分页）</h2><div id="site-tx" class="text-sm text-slate-600">—</div><button id="site-tx-more" class="hidden mt-2 text-xs font-bold px-3 py-1 rounded bg-slate-100 hover:bg-slate-200">加载更多</button></div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h2 class="font-bold mb-3">提现记录 / 方式</h2><div id="site-withdraw" class="text-sm text-slate-600">—</div></div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h2 class="font-bold mb-3">邀请信息</h2><div id="site-referral" class="text-sm text-slate-600">—</div></div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h2 class="font-bold mb-3">游戏房间状态</h2><div id="site-lottery" class="text-sm text-slate-600">—</div></div>
+      </div>
+      <div class="max-w-5xl bg-white p-5 rounded-xl shadow-sm border border-slate-200 mt-4">
+        <h2 class="font-bold mb-1">🎮 游戏 / 抽奖安全控制</h2>
+        <p class="text-xs text-amber-700 mb-3">风险提示：每次抽奖都会真实扣除 GC，可能触发站点风控导致封号。自动模式默认关闭，须显式确认风险；提供手动停止、止盈/止损与日志导出。</p>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs mb-3">
+          <label>止盈 GC（0=不启用）<input id="game-profit" type="number" min="0" step="0.1" class="w-full border rounded px-2 py-1 mt-1" value="0"></label>
+          <label>止损 GC（0=不启用）<input id="game-loss" type="number" min="0" step="0.1" class="w-full border rounded px-2 py-1 mt-1" value="0"></label>
+          <label>间隔毫秒（最小 3000）<input id="game-interval" type="number" min="3000" step="500" class="w-full border rounded px-2 py-1 mt-1" value="3000"></label>
+          <label>最大次数（≤50）<input id="game-max" type="number" min="1" max="50" class="w-full border rounded px-2 py-1 mt-1" value="20"></label>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-700 mb-3 cursor-pointer"><input id="game-risk-ack" type="checkbox" class="w-4 h-4"> 我已了解抽奖风险，明确同意启用受控自动模式</label>
+        <div class="flex gap-2 mb-3 flex-wrap">
+          <button id="game-spin-once" class="bg-slate-100 text-slate-800 font-bold px-4 py-2 rounded-lg text-xs hover:bg-slate-200">手动转一次</button>
+          <button id="game-start" class="bg-amber-500 text-white font-bold px-4 py-2 rounded-lg text-xs hover:bg-amber-600">启用自动抽奖</button>
+          <button id="game-stop" class="bg-red-500 text-white font-bold px-4 py-2 rounded-lg text-xs hover:bg-red-600">手动停止</button>
+          <button id="game-export" class="bg-slate-100 text-slate-700 font-bold px-4 py-2 rounded-lg text-xs hover:bg-slate-200">导出日志</button>
+          <button id="game-clear" class="bg-slate-100 text-slate-500 font-bold px-4 py-2 rounded-lg text-xs hover:bg-slate-200">清空日志</button>
+        </div>
+        <div id="game-status" class="text-xs text-slate-600 mb-2">自动模式：关闭</div>
+        <pre id="game-log" class="text-xs font-mono bg-slate-50 border rounded p-3 max-h-48 overflow-y-auto whitespace-pre-wrap"></pre>
+      </div>
+    </section>
+
+    <!-- v1.0.19 多账号加密隔离 -->
+    <section id="page-accounts" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <div class="max-w-4xl">
+        <h1 class="text-2xl font-black mb-2 text-slate-900">👥 多账号</h1>
+        <p class="text-sm text-slate-500 mb-4">登录态（官网 Cookie）使用 Windows 系统加密（safeStorage）单独保存，不覆盖现有单账号与卡密逻辑；切换账号会取消旧任务并校验返回账号 ID。</p>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 mb-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold">已保存账号</h2>
+            <div class="flex gap-2">
+              <button id="accounts-capture" class="text-white font-bold px-4 py-2 rounded-lg text-sm" style="background:var(--primary);"><i class="fas fa-plus mr-1"></i>保存当前浏览器登录</button>
+              <button id="accounts-verify" class="bg-slate-100 text-slate-700 font-bold px-4 py-2 rounded-lg text-sm hover:bg-slate-200">重新校验完整性</button>
+            </div>
+          </div>
+          <div id="accounts-list" class="space-y-2 text-sm"></div>
+        </div>
+        <div id="integrity-box" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 text-sm">
+          <h2 class="font-bold mb-2">完整性校验</h2>
+          <div id="integrity-state" class="text-slate-600">加载中...</div>
+          <div class="flex gap-2 mt-3">
+            <button id="integrity-recheck" class="bg-slate-100 text-slate-700 font-bold px-3 py-1.5 rounded text-xs">重新校验</button>
+            <button id="integrity-restore" class="bg-slate-100 text-slate-700 font-bold px-3 py-1.5 rounded text-xs">恢复本地基线</button>
+            <button id="integrity-export" class="bg-slate-100 text-slate-700 font-bold px-3 py-1.5 rounded text-xs">导出校验日志</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 答案模板 -->
+    <section id="page-templates" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <div class="max-w-3xl">
+        <div class="flex justify-between items-center mb-6">
+          <div>
+            <h1 class="text-2xl font-black text-slate-900">📋 <span data-i18n="menuTemplates">答案模板</span></h1>
+            <p class="text-sm text-slate-500 mt-1">保存常用答案，答题时一键插入</p>
+          </div>
+          <button id="template-add-btn" class="text-white font-bold px-4 py-2 rounded-lg text-sm" style="background:var(--primary);"><i class="fas fa-plus mr-1"></i>新增</button>
+        </div>
+        <div id="template-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- 成就 -->
+    <section id="page-achievements" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <div class="max-w-4xl">
+        <div class="text-center mb-8">
+          <div class="inline-flex items-center justify-center w-20 h-20 rounded-full mb-3" style="background: linear-gradient(135deg, #f1c40f, #f39c12);">
+            <i class="fas fa-trophy text-white text-3xl"></i>
+          </div>
+          <h1 class="text-2xl font-black text-slate-900"><span data-i18n="menuAchievements">成就</span></h1>
+          <p class="text-sm text-slate-500 mt-2">已解锁 <span id="ach-count" class="font-bold text-yellow-500">0</span> / <span id="ach-total">0</span></p>
+        </div>
+        <div id="achievements-grid" class="grid grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- 历史记录 -->
+    <section id="page-history" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <div class="max-w-3xl">
+        <div class="flex justify-between items-center mb-6">
+          <div>
+            <h1 class="text-2xl font-black text-slate-900">📜 <span data-i18n="menuHistory">历史记录</span></h1>
+            <p class="text-sm text-slate-500 mt-1">最近 200 条操作记录</p>
+          </div>
+          <button id="history-clear-btn" class="text-sm text-red-500 hover:text-red-700 font-bold"><i class="fas fa-trash mr-1"></i>清空</button>
+        </div>
+        <div id="history-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- 教程 -->
+    <section id="page-tutorial" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <div class="max-w-3xl tutorial-content">
+        <h1 class="text-2xl font-black text-slate-900 mb-6">📖 <span data-i18n="menuTutorial">使用教程</span></h1>
+        <h2>🚀 快速上手</h2>
+        <h3>第一步：登录 MoonBazaar</h3>
+        <ul><li>点侧边栏 <code>主页</code></li><li>在弹出的浏览器中登录你的 MoonBazaar 账号</li></ul>
+        <h3>第二步：选择 AI</h3>
+        <ul>
+          <li>进入 <code>设置</code> → <code>AI 配置</code></li>
+          <li><strong>内置 AI</strong>：零配置，每天有免费额度</li>
+          <li><strong>自备 Key</strong>：填自己的 API Key，无限次使用</li>
+        </ul>
+        <h3>第三步：开始做问卷</h3>
+        <ul>
+          <li>进入任意问卷页面</li>
+          <li>选中题目文字 → 右下角出现 <code>🤖 AI 帮我答</code></li>
+          <li>点击 → AI 生成参考答案 → 点「插入到页面」</li>
+        </ul>
+        <h2>🤖 AI 模式说明</h2>
+        <h3>内置 AI（推荐新手）</h3>
+        <ul>
+          <li>零配置，开箱即用</li>
+          <li>每日额度由服务端实时下发，自动识别免费 / PRO 并展示剩余额度</li>
+          <li>走云端代理，不需要 API Key</li>
+        </ul>
+        <h3>自备 API Key（推荐重度用户）</h3>
+        <ul>
+          <li>无限次使用，不受每日限额</li>
+          <li>支持 15 家 AI 提供商：智谱、硅基流动、Groq、DeepSeek、通义千问、Kimi、OpenAI、OpenRouter、Pollinations（免 Key）、Ollama（本地免 Key）、KeyAPIAIFree、apiaifree、apillmfree、KeyAIFreeAPI、JarvisClaw（免 Key）；统一按 OpenAI 兼容 /v1 协议处理</li>
+          <li>需要自己注册账号并获取 API Key</li>
+          <li>请求直连 AI 提供商，速度快</li>
+        </ul>
+        <h2>📋 答案模板</h2>
+        <p>侧边栏 <code>答案模板</code> 页面添加常用答案，答题时点悬浮按钮「📋 模板」一键插入。</p>
+        <h2>🏆 成就系统</h2>
+        <p>完成特定任务会自动解锁成就，在侧边栏 <code>成就</code> 页面查看。</p>
+        <h2>⌨️ 快捷键</h2>
+        <p>按 <code>Ctrl + /</code> 查看所有快捷键。</p>
+        <h2>📧 联系作者</h2>
+        <p>邮箱：<code>admin@moonbazaar.de5.net</code></p>
+        <p>爱发电：<code>https://ifdian.net/a/helper</code></p>
+        <div class="mt-8 p-4 bg-yellow-50 border-2 border-yellow-200 rounded-lg">
+          <strong>⚠️ 免责声明：</strong>本软件为第三方辅助工具，与 MoonBazaar 官方无任何关联。用户因使用本软件导致的后果自行承担。
+        </div>
+      </div>
+    </section>
+
+    <!-- 主题 -->
+    <section id="page-theme" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <h1 class="text-2xl font-black mb-2 text-slate-900">🎨 <span data-i18n="menuTheme">主题</span></h1>
+      <p class="text-sm text-slate-500 mb-6">选择你喜欢的主题</p>
+      <div class="max-w-4xl space-y-6">
+        <div class="bg-white p-5 rounded-xl border border-slate-200">
+          <h2 class="font-bold text-base mb-3 flex items-center gap-2"><i class="fas fa-moon text-slate-500"></i> 主题模式</h2>
+          <div class="flex gap-2">
+            <button data-theme-mode="light" class="theme-mode-btn flex-1 py-2 rounded-lg border-2 font-bold text-sm">☀️ 浅色</button>
+            <button data-theme-mode="dark" class="theme-mode-btn flex-1 py-2 rounded-lg border-2 font-bold text-sm">🌙 深色</button>
+            <button data-theme-mode="system" class="theme-mode-btn flex-1 py-2 rounded-lg border-2 font-bold text-sm">💻 跟随系统</button>
+          </div>
+        </div>
+        <div>
+          <h2 class="font-bold text-base mb-3 flex items-center gap-2"><i class="fas fa-unlock text-green-500"></i> 免费主题</h2>
+          <div class="grid grid-cols-4 gap-3">
+            <div class="theme-card bg-white shadow-sm" data-theme="default" data-level="free"><div class="h-16 rounded-lg" style="background: linear-gradient(135deg, #2993c7, #154963);"></div><div class="theme-name text-xs font-bold mt-2 text-center">默认蓝</div></div>
+            <div class="theme-card bg-white shadow-sm" data-theme="night" data-level="free"><div class="h-16 rounded-lg" style="background: linear-gradient(135deg, #475569, #0f172a);"></div><div class="theme-name text-xs font-bold mt-2 text-center">黑夜</div></div>
+          </div>
+        </div>
+        <div>
+          <h2 class="font-bold text-base mb-3 flex items-center gap-2"><i class="fas fa-crown text-yellow-500"></i> PRO 主题</h2>
+          <div class="grid grid-cols-4 gap-3">
+            <div class="theme-card bg-white shadow-sm" data-theme="ocean" data-level="theme"><div class="h-16 rounded-lg" style="background: linear-gradient(135deg, #06b6d4, #0e7490);"></div><div class="theme-name text-xs font-bold mt-2 text-center">深海</div></div>
+            <div class="theme-card bg-white shadow-sm" data-theme="forest" data-level="theme"><div class="h-16 rounded-lg" style="background: linear-gradient(135deg, #16a34a, #14532d);"></div><div class="theme-name text-xs font-bold mt-2 text-center">森林</div></div>
+            <div class="theme-card bg-white shadow-sm" data-theme="sunset" data-level="theme"><div class="h-16 rounded-lg" style="background: linear-gradient(135deg, #ea580c, #9a3412);"></div><div class="theme-name text-xs font-bold mt-2 text-center">日落</div></div>
+            <div class="theme-card bg-white shadow-sm" data-theme="purple" data-level="pro"><div class="h-16 rounded-lg" style="background: linear-gradient(135deg, #8b5cf6, #5b21b6);"></div><div class="theme-name text-xs font-bold mt-2 text-center">紫罗兰</div></div>
+            <div class="theme-card bg-white shadow-sm" data-theme="rose" data-level="pro"><div class="h-16 rounded-lg" style="background: linear-gradient(135deg, #e11d48, #881337);"></div><div class="theme-name text-xs font-bold mt-2 text-center">玫瑰</div></div>
+            <div class="theme-card bg-white shadow-sm" data-theme="mint" data-level="pro"><div class="h-16 rounded-lg" style="background: linear-gradient(135deg, #14b8a6, #115e59);"></div><div class="theme-name text-xs font-bold mt-2 text-center">薄荷</div></div>
+          </div>
+        </div>
+        <div>
+          <h2 class="font-bold text-base mb-3 flex items-center gap-2"><i class="fas fa-gem text-purple-500"></i> 隐藏主题</h2>
+          <div class="grid grid-cols-4 gap-3">
+            <div class="theme-card bg-white shadow-sm" data-theme="autumn" data-level="king"><div class="h-16 rounded-lg" style="background: linear-gradient(135deg, #d4a017, #78350f);"></div><div class="theme-name text-xs font-bold mt-2 text-center">???</div></div>
+            <div class="theme-card bg-white shadow-sm" data-theme="sakura" data-level="king"><div class="h-16 rounded-lg" style="background: linear-gradient(135deg, #ec4899, #831843);"></div><div class="theme-name text-xs font-bold mt-2 text-center">???</div></div>
+            <div class="theme-card bg-white shadow-sm" data-theme="geek" data-level="king"><div class="h-16 rounded-lg" style="background: linear-gradient(135deg, #1e40af, #0c1e5e);"></div><div class="theme-name text-xs font-bold mt-2 text-center">???</div></div>
+            <div class="theme-card bg-white shadow-sm" data-theme="flame" data-level="king"><div class="h-16 rounded-lg" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);"></div><div class="theme-name text-xs font-bold mt-2 text-center">???</div></div>
+          </div>
+        </div>
+        <div class="locked-parent" id="custom-theme-box">
+          <div class="locked-overlay">
+            <i class="fas fa-lock text-3xl mb-2 text-slate-400"></i>
+            <div class="font-bold text-slate-700">激活 PRO 后解锁</div>
+            <button onclick="document.querySelector('[data-page=premium]').click()" class="mt-3 text-white px-6 py-2 rounded-lg font-bold" style="background:var(--primary);">立即激活</button>
+          </div>
+          <h2 class="font-bold text-base mb-3 flex items-center gap-2"><i class="fas fa-magic text-purple-500"></i> 自定义主题</h2>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+            <div>
+              <label class="block text-sm font-bold mb-2">主色调</label>
+              <div class="flex items-center gap-3">
+                <input type="color" id="custom-primary" value="#2993c7" class="w-16 h-10 rounded cursor-pointer">
+                <span id="custom-primary-text" class="text-sm font-mono text-slate-500">#2993c7</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-bold mb-2">强调色</label>
+              <div class="flex items-center gap-3">
+                <input type="color" id="custom-accent" value="#f1c40f" class="w-16 h-10 rounded cursor-pointer">
+                <span id="custom-accent-text" class="text-sm font-mono text-slate-500">#f1c40f</span>
+              </div>
+            </div>
+            <button id="apply-custom-theme" class="w-full text-white font-bold py-2 rounded-lg" style="background:var(--primary);"><i class="fas fa-check mr-1"></i>应用自定义主题</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 激活 PRO -->
+    <section id="page-premium" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <h1 class="text-2xl font-black mb-2 text-slate-900">👑 <span data-i18n="menuPremium">激活 PRO</span></h1>
+      <p class="text-sm text-slate-500 mb-6">输入卡密解锁高级功能</p>
+      <div class="max-w-2xl space-y-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <div class="flex items-center gap-3">
+            <div id="premium-status-icon" class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-2xl">🔒</div>
+            <div>
+              <div id="premium-status-text" class="font-bold text-lg">未激活</div>
+              <div id="premium-status-desc" class="text-sm text-slate-500">输入卡密解锁 PRO 功能</div>
+            </div>
+          </div>
+        </div>
+        <div id="activate-section" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <label class="block text-sm font-bold mb-2">卡密</label>
+          <input type="text" id="license-input" class="w-full border border-slate-300 rounded-lg px-3 py-3 text-sm font-mono text-center tracking-wider mb-3" placeholder="MB-XXXX-XXXX-XXXX">
+          <button id="activate-btn" class="w-full text-white font-bold py-3 rounded-lg transition" style="background:linear-gradient(135deg,#f1c40f,#f39c12);"><i class="fas fa-key mr-2"></i>激活 / 升级</button>
+          <div id="activate-result" class="text-xs mt-3 text-center"></div>
+          <div class="text-xs text-slate-400 mt-3 text-center">支持向上升级，不支持降级 · 每张卡密最多绑定 2 台设备</div>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-3">📋 档位说明</h2>
+          <div class="space-y-3 text-sm">
+            <div class="flex items-start gap-3"><span class="bg-slate-100 text-slate-700 px-2 py-1 rounded text-xs font-bold whitespace-nowrap">¥6.66</span><div><strong>尝鲜版</strong><div class="text-xs text-slate-500">提前体验新功能</div></div></div>
+            <div class="flex items-start gap-3"><span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold whitespace-nowrap">¥12.34</span><div><strong>主题档</strong><div class="text-xs text-slate-500">主题档主题 + 回声洞留言</div></div></div>
+            <div class="flex items-start gap-3"><span class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-bold whitespace-nowrap">¥23.33</span><div><strong>回声档</strong><div class="text-xs text-slate-500">更多主题 + 优先展示</div></div></div>
+            <div class="flex items-start gap-3"><span class="bg-purple-100 text-purple-700 px-2 py-1 rounded text-xs font-bold whitespace-nowrap">¥54.32</span><div><strong>全套档</strong><div class="text-xs text-slate-500">全部主题 + 高级功能</div></div></div>
+            <div class="flex items-start gap-3"><span class="bg-yellow-100 text-yellow-700 px-2 py-1 rounded text-xs font-bold whitespace-nowrap">¥98.76</span><div><strong>王者档</strong><div class="text-xs text-slate-500">全部功能 + 隐藏主题 + 永久免费解锁</div></div></div>
+          </div>
+        </div>
+        <div class="bg-gradient-to-r from-yellow-50 to-orange-50 p-5 rounded-xl border border-yellow-200">
+          <div class="font-bold text-sm mb-2">🛒 购买卡密</div>
+          <div class="text-xs text-slate-600 space-y-1">
+            <p>爱发电：<a href="https://ifdian.net/a/helper" class="underline" style="color:var(--primary);" target="_blank">ifdian.net/a/helper</a></p>
+            <p>邮箱：<a href="mailto:admin@moonbazaar.de5.net" class="underline" style="color:var(--primary);">admin@moonbazaar.de5.net</a></p>
+            <p class="text-slate-400 mt-2">换绑设备请联系邮箱</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 用户反馈 -->
+    <section id="page-feedback" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <div class="max-w-3xl mx-auto">
+        <h1 class="text-2xl font-black mb-2 text-slate-900">💬 <span data-i18n="menuFeedback">用户反馈</span></h1>
+        <p class="text-sm text-slate-500 mb-6">使用 GitHub Issues 收集反馈和建议，公开透明，方便追踪</p>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-4">
+          <div class="flex items-start gap-4 mb-5">
+            <i class="fab fa-github text-4xl text-slate-800"></i>
+            <div>
+              <div class="font-black text-base">GitHub Issues</div>
+              <div class="text-xs text-slate-500 mt-1">用你的 GitHub 账号即可提交，不需要额外注册</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-5">
+            <button id="fb-bug-btn" class="text-left p-4 rounded-xl border-2 border-slate-200 hover:border-red-400 transition bg-white">
+              <i class="fas fa-bug text-red-500 text-xl mb-2"></i>
+              <div class="font-bold text-sm text-slate-800">报告 Bug</div>
+              <div class="text-xs text-slate-500 mt-0.5">遇到问题？提交给开发者</div>
+            </button>
+            <button id="fb-feature-btn" class="text-left p-4 rounded-xl border-2 border-slate-200 hover:border-yellow-400 transition bg-white">
+              <i class="fas fa-lightbulb text-yellow-500 text-xl mb-2"></i>
+              <div class="font-bold text-sm text-slate-800">提交建议</div>
+              <div class="text-xs text-slate-500 mt-0.5">想要新功能？告诉我们</div>
+            </button>
+            <button id="fb-list-btn" class="text-left p-4 rounded-xl border-2 border-slate-200 hover:border-sky-400 transition bg-white">
+              <i class="fas fa-list text-sky-500 text-xl mb-2"></i>
+              <div class="font-bold text-sm text-slate-800">查看所有反馈</div>
+              <div class="text-xs text-slate-500 mt-0.5">看看别人提过什么</div>
+            </button>
+            <button id="fb-vote-btn" class="text-left p-4 rounded-xl border-2 border-slate-200 hover:border-green-400 transition bg-white">
+              <i class="fas fa-thumbs-up text-green-500 text-xl mb-2"></i>
+              <div class="font-bold text-sm text-slate-800">功能投票榜</div>
+              <div class="text-xs text-slate-500 mt-0.5">按 👍 数排序的建议</div>
+            </button>
+          </div>
+
+          <div class="border-t border-slate-100 pt-4 text-xs text-slate-600 leading-relaxed space-y-2">
+            <p><b class="text-slate-700">📝 提交前请先搜索</b> —— 可能已经有人反馈过相同问题，避免重复</p>
+            <p><b class="text-slate-700">👍 投票方式</b> —— 在 Issue 上点 👍 反应，票数越高优先级越高</p>
+            <p><b class="text-slate-700">🐞 Bug 反馈</b> —— 请附上版本号、复现步骤、截图</p>
+          </div>
+        </div>
+
+        <div class="bg-sky-50 p-4 rounded-lg border border-sky-200 text-xs text-sky-800 flex items-center justify-between">
+          <span><i class="fas fa-info-circle mr-1"></i>仓库地址</span>
+          <a href="https://github.com/wts114514/moonbazaar-auto" target="_blank" class="underline font-mono">github.com/wts114514/moonbazaar-auto</a>
+        </div>
+
+        <div class="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-xs text-yellow-800">
+          <i class="fas fa-bell mr-1"></i>
+          提交后你会在 GitHub 收到邮件通知，开发者的回复也会通过 GitHub 通知你。
+        </div>
+      </div>
+    </section>
+
+    <!-- 关于 -->
+    <section id="page-about" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <div class="max-w-3xl mx-auto space-y-6">
+        <div class="text-center py-6">
+          <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl mb-4" style="background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 60%, #000));">
+            <i class="fas fa-cube text-white text-3xl"></i>
+          </div>
+          <h1 class="text-3xl font-black text-slate-900">MoonBazaar Helper</h1>
+          <p class="text-sm text-slate-500 mt-2">v<span id="about-version">1.0.2</span></p>
+          <div id="about-premium-badge" class="mt-3"></div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-4 flex items-center gap-2"><i class="fas fa-users text-sky-500"></i> 使用统计</h2>
+          <div class="grid grid-cols-3 gap-4 text-center">
+            <div><div id="stat-total" class="text-3xl font-black text-sky-500">--</div><div class="text-xs text-slate-500 mt-1">累计用户</div></div>
+            <div><div id="stat-week" class="text-3xl font-black text-green-500">--</div><div class="text-xs text-slate-500 mt-1">7 日活跃</div></div>
+            <div><div id="stat-day" class="text-3xl font-black text-orange-500">--</div><div class="text-xs text-slate-500 mt-1">今日活跃</div></div>
+          </div>
+          <div class="text-xs text-slate-400 text-center mt-3"><i class="fas fa-shield-halved mr-1"></i>匿名统计，不含任何个人信息</div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-4 flex items-center gap-2"><i class="fas fa-chart-line text-green-500"></i> GC 收益曲线（近 30 天）</h2>
+          <div id="gc-chart-container" class="relative h-48">
+            <canvas id="gc-chart"></canvas>
+            <div id="gc-chart-empty" class="absolute inset-0 flex items-center justify-center text-slate-400 text-sm">暂无数据，做几次问卷后会显示</div>
+          </div>
+          <div id="gc-chart-summary" class="grid grid-cols-3 gap-4 mt-4 text-center text-xs"></div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-4 flex items-center gap-2"><i class="fas fa-heart text-red-500"></i> 感谢赞助者</h2>
+          <p class="text-xs text-slate-500 mb-4">感谢以下用户对本项目的支持 💖</p>
+          <div id="sponsor-list" class="flex flex-wrap gap-2"></div>
+          <div class="mt-4 pt-4 border-t border-slate-100 text-center">
+            <a href="https://ifdian.net/a/helper" target="_blank" class="inline-block text-white font-bold px-6 py-2 rounded-lg" style="background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 60%, #000));">
+              <i class="fas fa-mug-hot mr-1"></i> 请我喝杯咖啡
+            </a>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-4 flex items-center gap-2"><i class="fas fa-code text-purple-500"></i> 技术信息</h2>
+          <div class="text-sm space-y-2 text-slate-600">
+            <div class="flex justify-between"><span>框架</span><span class="font-mono">Electron</span></div>
+            <div class="flex justify-between"><span>前端</span><span class="font-mono">Tailwind CSS</span></div>
+            <div class="flex justify-between"><span>后端</span><span class="font-mono">Cloudflare Workers + D1</span></div>
+            <div class="flex justify-between"><span>AI</span><span class="font-mono">15 家提供商可选</span></div>
+            <div class="flex justify-between"><span>更新源</span><span class="font-mono">GitHub Releases</span></div>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-4 flex items-center gap-2"><i class="fas fa-link text-blue-500"></i> 相关链接</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <a href="https://github.com/wts114514/moonbazaar-auto" target="_blank" class="flex items-center gap-2 p-3 rounded-lg border border-slate-200 hover:border-sky-500 transition">
+              <i class="fab fa-github text-xl"></i>
+              <div><div class="text-sm font-bold">GitHub</div><div class="text-xs text-slate-500">查看源码</div></div>
+            </a>
+            <a href="https://github.com/wts114514/moonbazaar-helper" target="_blank" class="flex items-center gap-2 p-3 rounded-lg border border-slate-200 hover:border-purple-500 transition">
+              <i class="fas fa-code text-purple-500 text-xl"></i>
+              <div><div class="text-sm font-bold">开源仓库</div><div class="text-xs text-slate-500">Electron 框架</div></div>
+            </a>
+            <a href="https://ifdian.net/a/helper" target="_blank" class="flex items-center gap-2 p-3 rounded-lg border border-slate-200 hover:border-pink-500 transition">
+              <i class="fas fa-heart text-pink-500 text-xl"></i>
+              <div><div class="text-sm font-bold">爱发电</div><div class="text-xs text-slate-500">支持开发</div></div>
+            </a>
+            <a href="https://moonbazaar.de5.net" target="_blank" class="flex items-center gap-2 p-3 rounded-lg border border-slate-200 hover:border-green-500 transition">
+              <i class="fas fa-globe text-green-500 text-xl"></i>
+              <div><div class="text-sm font-bold">项目主页</div><div class="text-xs text-slate-500">moonbazaar.de5.net</div></div>
+            </a>
+          </div>
+        </div>
+
+        <div class="bg-yellow-50 p-4 rounded-lg border-2 border-yellow-200 text-xs text-yellow-800">
+          <strong>⚠️ 免责声明：</strong>本软件为第三方辅助工具，与 MoonBazaar 官方无任何关联。用户因使用本软件导致的后果自行承担。
+        </div>
+        <div class="text-center text-xs text-slate-400 py-4">Made with ❤️ by wts114514</div>
+      </div>
+    </section>
+
+    <!-- 设置 -->
+    <section id="page-settings" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <h1 class="text-2xl font-black mb-6 text-slate-900">⚙️ <span data-i18n="menuSettings">设置</span></h1>
+      <div class="max-w-2xl space-y-4">
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-4 flex items-center gap-2"><i class="fas fa-sliders-h text-slate-500"></i> <span data-i18n="settingsTitle">基础设置</span></h2>
+
+          <div class="flex justify-between items-center py-2 border-b border-slate-100">
+            <div><div class="font-bold text-sm" data-i18n="langLabel">界面语言</div></div>
+            <select id="lang-select" class="border border-slate-300 rounded px-2 py-1 text-sm outline-none">
+              <option value="zh-CN">中文</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+
+          <div class="flex justify-between items-center py-2 border-b border-slate-100">
+            <div><div class="font-bold text-sm" data-i18n="toggleAutoLaunch">开机自启</div><div class="text-xs text-slate-500 mt-1" data-i18n="toggleAutoLaunchDesc">系统启动时自动运行</div></div>
+            <input type="checkbox" id="toggle-autolaunch" class="w-5 h-5">
+          </div>
+          <div class="flex justify-between items-center py-2 border-t border-slate-100">
+            <div><div class="font-bold text-sm" data-i18n="toggleChat">自动打开聊天室</div><div class="text-xs text-slate-500 mt-1" data-i18n="toggleChatDesc">进入 /home 时自动打开</div></div>
+            <input type="checkbox" id="toggle-chat" class="w-5 h-5">
+          </div>
+          <div class="flex justify-between items-center py-2 border-t border-slate-100">
+            <div><div class="font-bold text-sm" data-i18n="toggleSurvey">自动打开高价值问卷</div><div class="text-xs text-slate-500 mt-1" data-i18n="toggleSurveyDesc">检测到超过阈值的问卷自动打开</div></div>
+            <input type="checkbox" id="toggle-survey" class="w-5 h-5">
+          </div>
+          <div class="flex justify-between items-center py-2 border-t border-slate-100">
+            <div><div class="font-bold text-sm" data-i18n="toggleNotify">高价值问卷系统通知</div><div class="text-xs text-slate-500 mt-1" data-i18n="toggleNotifyDesc">发现高价值问卷时弹出提醒（通知方式见下方「通知模式」）</div></div>
+            <input type="checkbox" id="toggle-notify" class="w-5 h-5">
+          </div>
+          <div class="flex justify-between items-center py-2 border-t border-slate-100">
+            <div><div class="font-bold text-sm" data-i18n="settingsNotifyMode">通知模式</div><div class="text-xs text-slate-500 mt-1" data-i18n="settingsNotifyModeDesc">页面内非阻塞提示不会打断当前操作</div></div>
+            <select id="select-notify-mode" class="border border-slate-300 rounded px-2 py-1 text-sm outline-none">
+              <option value="toast" data-i18n="notifyModeToast">页面内非阻塞提示</option>
+              <option value="system" data-i18n="notifyModeSystem">系统通知</option>
+            </select>
+          </div>
+          <div class="flex justify-between items-center py-2 border-t border-slate-100">
+            <div><div class="font-bold text-sm" data-i18n="toggleLottery">隐藏运气游戏</div><div class="text-xs text-slate-500 mt-1" data-i18n="toggleLotteryDesc">移除侧边栏入口和弹窗</div></div>
+            <input type="checkbox" id="toggle-lottery" class="w-5 h-5">
+          </div>
+          <div class="flex justify-between items-center py-2 border-t border-slate-100">
+            <div><div class="font-bold text-sm" data-i18n="toggleGooreplacer">Gooreplacer 重定向</div><div class="text-xs text-slate-500 mt-1" data-i18n="toggleGooreplacerDesc">自动重定向 Google 资源，修复 recaptcha</div></div>
+            <input type="checkbox" id="toggle-gooreplacer" class="w-5 h-5">
+          </div>
+          <div class="flex justify-between items-center py-2 border-t border-slate-100">
+            <div><div class="font-bold text-sm" data-i18n="toggleAutoupdate">自动检查更新</div><div class="text-xs text-slate-500 mt-1" data-i18n="toggleAutoupdateDesc">启动时自动检查新版本</div></div>
+            <input type="checkbox" id="toggle-autoupdate" class="w-5 h-5">
+          </div>
+          <div class="flex justify-between items-center py-2 border-t border-slate-100">
+            <div><div class="font-bold text-sm" data-i18n="toggleAutoupload">自动上传问卷答案</div><div class="text-xs text-slate-500 mt-1" data-i18n="toggleAutouploadDesc">完成问卷后自动上传答案供他人参考</div></div>
+            <input type="checkbox" id="toggle-autoupload" class="w-5 h-5">
+          </div>
+          <div class="flex justify-between items-center py-2 border-t border-slate-100">
+            <div><div class="font-bold text-sm" data-i18n="toggleAutoexchange">达到目标自动兑换</div><div class="text-xs text-slate-500 mt-1" data-i18n="toggleAutoexchangeDesc">GC 达到目标后自动跳转到提现页面</div></div>
+            <input type="checkbox" id="toggle-autoexchange" class="w-5 h-5">
+          </div>
+          <div class="flex justify-between items-center py-2 border-t border-slate-100">
+            <div><div class="font-bold text-sm" data-i18n="toggleAutoclearcookies">启动时自动清除第三方 Cookie</div><div class="text-xs text-slate-500 mt-1" data-i18n="toggleAutoclearcookiesDesc">保留 MoonBazaar 登录，清除其他问卷商的 Cookie</div></div>
+            <input type="checkbox" id="toggle-autoclearcookies" class="w-5 h-5">
+          </div>
+          <div class="flex justify-between items-center py-2 border-t border-slate-100">
+            <div><div class="font-bold text-sm">AI 工具栏样式</div><div class="text-xs text-slate-500 mt-1">旧版列表 / 新版自由悬浮（可拖动、可隐藏单个按钮）</div></div>
+            <select id="select-toolbar-style" class="border border-slate-300 rounded px-2 py-1 text-sm outline-none">
+              <option value="list">旧版列表</option>
+              <option value="float">新版自由悬浮</option>
+            </select>
+          </div>
+          <div class="flex justify-between items-center py-2 border-t border-slate-100">
+            <div><div class="font-bold text-sm">启动自动打开标签页</div><div class="text-xs text-slate-500 mt-1">启动时打开常用问卷站点（MoonBazaar / RewardsOS / jiajunba / gamehag）</div></div>
+            <input type="checkbox" id="toggle-auto-open-tabs" class="w-5 h-5">
+          </div>
+          <div class="flex justify-between items-center py-2 border-t border-slate-100">
+            <div><div class="font-bold text-sm" data-i18n="settingsProxy">代理 / VPN 检测</div><div class="text-xs text-slate-500 mt-1" id="proxy-status" data-i18n="settingsProxyDesc">点击右侧按钮检测</div></div>
+            <button id="check-proxy-btn" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1 rounded font-bold"><i class="fas fa-search"></i> <span data-i18n="settingsProxyBtn">检测</span></button>
+          </div>
+          <label class="block text-sm font-bold mt-4 mb-2" data-i18n="settingsThreshold">高价值问卷阈值（GC）</label>
+          <input type="number" id="input-threshold" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="500">
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-4 flex items-center gap-2"><i class="fas fa-bullseye" style="color:var(--primary);"></i> <span data-i18n="settingsGcTarget">GC 目标</span></h2>
+          <p class="text-xs text-slate-500 mb-3" data-i18n="settingsGcTargetDesc">当余额达到目标时，系统会弹出通知</p>
+          <label class="block text-sm font-bold mb-2" data-i18n="settingsGcTargetLabel">目标 GC（0 = 不启用）</label>
+          <input type="number" id="input-gctarget" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3" placeholder="0" min="0">
+          <button id="reset-gc-btn" class="text-xs text-slate-500 hover:text-sky-500"><i class="fas fa-redo"></i> <span data-i18n="settingsGcReset">重置提醒状态</span></button>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-4 flex items-center gap-2"><i class="fas fa-robot" style="color:var(--primary);"></i> <span data-i18n="settingsAi">AI 配置</span></h2>
+          <div class="space-y-2 mb-4">
+            <div id="ai-mode-builtin" class="ai-mode-card" data-mode="builtin">
+              <div class="mode-icon">🎁</div>
+              <div class="flex-1"><div class="mode-title" data-i18n="aiModeBuiltinTitle">内置 AI（推荐新手）</div><div class="mode-desc" data-i18n="aiModeBuiltinDesc">零配置，无需 API Key。每日额度由服务端实时下发，用量以右侧展示为准。</div></div>
+            </div>
+            <div id="ai-mode-custom" class="ai-mode-card" data-mode="custom">
+              <div class="mode-icon">🔑</div>
+              <div class="flex-1"><div class="mode-title" data-i18n="aiModeCustomTitle">自备 API Key（推荐重度用户）</div><div class="mode-desc" data-i18n="aiModeCustomDesc">填自己的 Key，无限次使用。支持 15 家提供商，请求直连速度更快。</div></div>
+            </div>
+          </div>
+          <div id="ai-builtin-section" class="border-t border-slate-100 pt-4">
+            <div class="flex justify-between items-center">
+              <div>
+                <div class="font-bold text-sm" data-i18n="aiUsageTitle">今日内置 AI 用量</div>
+                <div class="text-xs text-slate-500 mt-1" id="ai-usage-text">加载中...</div>
+              </div>
+              <button id="refresh-ai-usage" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1 rounded font-bold"><i class="fas fa-sync"></i> <span data-i18n="aiUsageRefresh">刷新</span></button>
+            </div>
+          </div>
+          <div id="ai-custom-section" class="border-t border-slate-100 pt-4 hidden space-y-3">
+            <div><label class="block text-sm font-bold mb-2" data-i18n="aiProvider">AI 提供商</label><select id="ai-custom-provider" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"><option value="">加载中...</option></select></div>
+            <div><label class="block text-sm font-bold mb-2" data-i18n="aiModel">模型</label><select id="ai-custom-model" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"><option value="">请先选择提供商</option></select></div>
+            <div>
+              <label class="block text-sm font-bold mb-2" data-i18n="aiKey">API Key</label>
+              <input type="password" id="ai-custom-key" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="粘贴你的 API Key">
+              <div id="ai-custom-keyurl" class="text-xs mt-2"></div>
+            </div>
+            <div class="flex gap-2">
+              <button id="ai-custom-test" class="flex-1 bg-slate-100 text-slate-700 font-bold py-2 rounded-lg hover:bg-slate-200 transition text-sm"><i class="fas fa-vial mr-1"></i><span data-i18n="aiTest">测试连接</span></button>
+              <button id="ai-custom-save" class="flex-1 text-white font-bold py-2 rounded-lg transition text-sm" style="background:var(--primary);"><i class="fas fa-save mr-1"></i><span data-i18n="aiSave">保存</span></button>
+            </div>
+            <div id="ai-custom-result" class="text-xs text-center"></div>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-4 flex items-center gap-2"><i class="fas fa-user-circle text-purple-500"></i> <span data-i18n="settingsPersona">人设管理</span></h2>
+          <label class="block text-sm font-bold mb-2" data-i18n="personaCurrent">当前使用的人设</label>
+          <select id="persona-select" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-4"></select>
+          <label class="block text-sm font-bold mb-2" data-i18n="personaName">人设名称</label>
+          <input type="text" id="persona-name" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3" placeholder="人设名称">
+          <label class="block text-sm font-bold mb-2" data-i18n="personaContent">人设内容（每行一条）</label>
+          <textarea id="persona-content" rows="8" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono"></textarea>
+          <button id="save-persona" class="mt-3 w-full bg-purple-100 text-purple-700 font-bold py-2 rounded-lg hover:bg-purple-200 transition text-sm"><i class="fas fa-save mr-1"></i><span data-i18n="personaSave">保存当前人设</span></button>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-4 flex items-center gap-2"><i class="fas fa-database text-blue-500"></i> <span data-i18n="settingsData">数据管理</span></h2>
+          <p class="text-xs text-slate-500 mb-3" data-i18n="dataDesc">导出/导入配置（不含设备 ID 和激活状态）</p>
+          <div class="flex gap-2">
+            <button id="export-data-btn" class="flex-1 bg-slate-100 text-slate-700 font-bold py-2 rounded-lg hover:bg-slate-200 transition text-sm"><i class="fas fa-download mr-1"></i><span data-i18n="dataExport">导出配置</span></button>
+            <button id="import-data-btn" class="flex-1 bg-slate-100 text-slate-700 font-bold py-2 rounded-lg hover:bg-slate-200 transition text-sm"><i class="fas fa-upload mr-1"></i><span data-i18n="dataImport">导入配置</span></button>
+          </div>
+          <div id="data-result" class="text-xs mt-2 text-center"></div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-4 flex items-center gap-2"><i class="fas fa-cloud text-sky-500"></i> <span data-i18n="settingsCloud">云端同步</span></h2>
+          <p class="text-xs text-slate-500 mb-3" data-i18n="cloudDesc">手动从后台拉取最新公告、赞助者名单和功能开关</p>
+          <button id="sync-cloud-btn" class="w-full bg-sky-100 text-sky-700 font-bold py-2 rounded-lg hover:bg-sky-200 transition text-sm"><i class="fas fa-sync mr-1"></i><span data-i18n="cloudSync">立即同步</span></button>
+          <div id="sync-cloud-result" class="text-xs mt-2 text-center"></div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-4 flex items-center gap-2"><i class="fas fa-magic text-purple-500"></i> <span data-i18n="settingsOnboarding">新手引导</span></h2>
+          <p class="text-xs text-slate-500 mb-3" data-i18n="onboardingDesc">重新播放首次使用引导教程</p>
+          <button id="replay-onboarding-btn" class="w-full bg-purple-100 text-purple-700 font-bold py-2 rounded-lg hover:bg-purple-200 transition text-sm"><i class="fas fa-play-circle mr-1"></i><span data-i18n="onboardingReplay">重新播放</span></button>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 locked-parent" id="script-box">
+          <div class="locked-overlay">
+            <i class="fas fa-lock text-3xl mb-2 text-slate-400"></i>
+            <div class="font-bold text-slate-700" data-i18n="needPro">激活 PRO 后解锁</div>
+            <button onclick="document.querySelector('[data-page=premium]').click()" class="mt-3 text-white px-6 py-2 rounded-lg font-bold" style="background:var(--primary);" data-i18n="activateNow">立即激活</button>
+          </div>
+          <h2 class="font-bold text-base mb-4 flex items-center gap-2"><i class="fas fa-code text-purple-500"></i> <span data-i18n="settingsScript">自定义脚本（PRO）</span></h2>
+          <p class="text-xs text-slate-500 mb-3" data-i18n="scriptDesc">写 JS 脚本，页面加载时自动执行。可用 mb 对象。</p>
+          <textarea id="custom-script" rows="10" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono" placeholder="// 示例：&#10;mb.log('Hello');"></textarea>
+          <button id="save-script-btn" class="mt-3 w-full text-white font-bold py-2 rounded-lg" style="background:var(--primary);"><i class="fas fa-save mr-1"></i><span data-i18n="scriptSave">保存脚本</span></button>
+        </div>
+
+        <div id="settings-dirty-badge" class="hidden text-center text-sm font-bold text-amber-600 bg-amber-50 border border-amber-200 rounded-lg py-2 mb-2"><i class="fas fa-circle-exclamation mr-1"></i><span data-i18n="settingsDirtyBadge">有未保存的改动，点击「保存设置」后生效</span></div>
+        <button id="save-settings" class="w-full text-white font-bold py-3 rounded-xl hover:shadow-lg transition" style="background:linear-gradient(135deg,var(--primary),#154963);"><i class="fas fa-save mr-2"></i><span data-i18n="btnSaveSettings">保存设置</span></button>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-3 flex items-center gap-2"><i class="fas fa-sync text-green-500"></i> <span data-i18n="settingsUpdate">软件更新</span></h2>
+          <div class="flex justify-between items-center">
+            <div class="text-sm text-slate-600"><span data-i18n="currentVersion">当前版本</span>：v<span id="current-version">1.0.2</span></div>
+            <button id="check-update-btn" class="bg-green-500 text-white font-bold px-4 py-2 rounded-lg hover:bg-green-600 transition text-sm"><i class="fas fa-search mr-1"></i><span data-i18n="checkUpdate">检查更新</span></button>
+          </div>
+          <div id="update-result" class="text-xs mt-2 text-slate-500"></div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-base mb-3 flex items-center gap-2"><i class="fas fa-sign-out-alt text-orange-500"></i> <span data-i18n="settingsAccount">账号操作</span></h2>
+          <p class="text-xs text-slate-500 mb-3" data-i18n="logoutDesc">退出登录会清除 MoonBazaar 的登录状态，下次打开主页需要重新登录。</p>
+          <button id="logout-btn" class="w-full bg-orange-100 text-orange-700 font-bold py-2 rounded-lg hover:bg-orange-200 transition text-sm"><i class="fas fa-sign-out-alt mr-1"></i><span data-i18n="logoutBtn">退出 MoonBazaar 登录</span></button>
+          <div id="logout-result" class="text-xs mt-2 text-center"></div>
+        </div>
+
+        <div class="bg-red-50 p-5 rounded-xl border-2 border-red-200 mt-6">
+          <h2 class="font-bold text-base mb-2 flex items-center gap-2 text-red-700"><i class="fas fa-exclamation-triangle"></i> <span data-i18n="dangerZone">危险操作</span></h2>
+          <p class="text-xs text-red-600 mb-4" data-i18n="restoreDesc">恢复出厂设置会清空所有配置（包括人设、主题等），但不会影响已激活的卡密。</p>
+          <button id="restore-btn" class="w-full bg-red-500 text-white font-bold py-3 rounded-lg hover:bg-red-600 transition"><i class="fas fa-redo mr-2"></i><span data-i18n="restoreBtn">恢复出厂设置</span></button>
+        </div>
+
+        <div class="text-xs text-slate-400 text-center mt-4"><span data-i18n="deviceIdLabel">设备 ID</span>：<span id="device-id">加载中...</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 分屏选择弹窗 -->
+<div id="split-modal">
+  <div class="split-modal-box">
+    <div class="split-modal-header">
+      <h3><i class="fas fa-columns"></i> 选择分屏页面</h3>
+      <button class="split-modal-close" id="split-modal-close">&times;</button>
+    </div>
+    <div class="split-modal-list" id="split-modal-list"></div>
+    <div class="split-modal-footer">
+      <button class="btn-custom-url" id="split-custom-url"><i class="fas fa-link"></i> 自定义 URL</button>
+      <button class="btn-cancel-split" id="split-cancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 快捷键帮助面板 -->
+<div id="shortcut-modal">
+  <div class="shortcut-box">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="font-black text-lg text-slate-800"><i class="fas fa-keyboard text-sky-500 mr-2"></i>快捷键</h3>
+      <button id="shortcut-close" class="text-slate-400 hover:text-red-500 text-2xl leading-none">&times;</button>
+    </div>
+    <div class="shortcut-row"><span class="text-sm text-slate-700">新建标签页</span><span class="shortcut-key">Ctrl + T</span></div>
+    <div class="shortcut-row"><span class="text-sm text-slate-700">关闭当前标签</span><span class="shortcut-key">Ctrl + W</span></div>
+    <div class="shortcut-row"><span class="text-sm text-slate-700">聚焦地址栏</span><span class="shortcut-key">Ctrl + L</span></div>
+    <div class="shortcut-row"><span class="text-sm text-slate-700">切换分屏</span><span class="shortcut-key">Ctrl + Shift + D</span></div>
+    <div class="shortcut-row"><span class="text-sm text-slate-700">显示/隐藏快捷键面板</span><span class="shortcut-key">Ctrl + /</span></div>
+    <div class="shortcut-row"><span class="text-sm text-slate-700">打开开发者工具</span><span class="shortcut-key">Ctrl + Shift + I</span></div>
+    <div class="shortcut-row"><span class="text-sm text-slate-700">刷新页面</span><span class="shortcut-key">Ctrl + R</span></div>
+  </div>
+</div>
+
+<!-- 通用输入弹窗 -->
+<div id="mb-input-modal">
+  <div class="mb-input-box">
+    <h3 id="mb-input-title" class="text-lg font-black mb-3 text-slate-800">请输入</h3>
+    <input id="mb-input-field" type="text" class="w-full border-2 border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-sky-500 mb-4" />
+    <textarea id="mb-input-area" rows="6" class="w-full border-2 border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-sky-500 mb-4" style="display:none;resize:vertical;white-space:pre-wrap;"></textarea>
+    <div class="flex gap-2 justify-end">
+      <button id="mb-input-cancel" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-sm text-slate-700">取消</button>
+      <button id="mb-input-ok" class="px-4 py-2 rounded-lg text-white font-bold text-sm" style="background: var(--primary);">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 首次使用引导 -->
+<div id="onboarding-modal">
+  <div class="onboarding-box">
+    <div id="ob-content" class="ob-step"></div>
+    <div class="ob-dots">
+      <div class="ob-dot active" data-step="0"></div>
+      <div class="ob-dot" data-step="1"></div>
+      <div class="ob-dot" data-step="2"></div>
+      <div class="ob-dot" data-step="3"></div>
+    </div>
+    <div class="ob-footer">
+      <button id="ob-skip" class="px-5 py-3 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-sm text-slate-600">跳过</button>
+      <button id="ob-next" class="flex-1 text-white font-bold py-3 rounded-lg transition" style="background:linear-gradient(135deg,var(--primary),#154963);">下一步 <i class="fas fa-arrow-right ml-1"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- 非阻塞通知容器 & 自定义确认弹窗 -->
+<div id="mb-toast-container"></div>
+<div id="mb-confirm-modal">
+  <div class="mb-confirm-box">
+    <h3 id="mb-confirm-title" class="text-lg font-black mb-2 text-slate-800">确认操作</h3>
+    <div id="mb-confirm-message" class="text-sm text-slate-600 leading-relaxed mb-5 whitespace-pre-wrap"></div>
+    <div class="flex gap-2 justify-end">
+      <button id="mb-confirm-cancel" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-sm text-slate-700">取消</button>
+      <button id="mb-confirm-ok" class="px-4 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white font-bold text-sm">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- Android 专属入口：左上角 AI 助手 + 右下角设置悬浮按钮（均不遮挡页面滚动） -->
+<button id="mb-android-ai" type="button" title="AI 助手" aria-label="AI 助手"><i class="fas fa-robot"></i><span>AI 助手</span></button>
+<button id="mb-android-settings" type="button" title="设置" aria-label="设置"><i class="fas fa-cog"></i></button>
+
+<script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+/* MoonBazaar Helper Android 响应式外壳：深蓝 + 青色卡片，手机/平板共用同一套功能代码 */
+:root { --mb-navy: #0b2545; --mb-navy-2: #154963; --mb-cyan: #2993c7; --mb-surface: #f2f6fb; }
+html.mb-android, html.mb-android body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.mb-android * { -webkit-tap-highlight-color: transparent; }
+
+/* 全部内容页允许纵向滚动，避免父容器裁切 */
+html.mb-android section[id^="page-"],
+html.mb-android #sidebar-nav,
+html.mb-android .mb-scroll,
+html.mb-android .modal-box { overflow-y: auto !important; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; }
+html.mb-android main, html.mb-android #webview-container, html.mb-android .webview-wrapper,
+html.mb-android .webview-pane { height: 100%; overflow: hidden; }
+html.mb-android webview { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+
+/* 隐藏桌面窗口按钮 */
+html.mb-android #win-min, html.mb-android #win-max, html.mb-android #win-close { display: none !important; }
+html.mb-android #titlebar { -webkit-app-region: no-drag; background: linear-gradient(90deg, var(--mb-navy), var(--mb-navy-2)); border-bottom: 1px solid rgba(41,147,199,.35); }
+html.mb-android #titlebar .tab-item { background: rgba(255,255,255,.08); color: #cbd5e1; border-radius: 8px 8px 0 0; }
+html.mb-android #titlebar .tab-item.active { background: var(--mb-cyan); color: #fff; font-weight: 800; }
+html.mb-android #titlebar .tab-add { color: #cbd5e1; }
+html.mb-android .sidebar-item:hover { background: rgba(41,147,199,.16); }
+html.mb-android .sidebar-item.active { background: linear-gradient(135deg, var(--mb-cyan), var(--mb-navy-2)); color: #fff; box-shadow: 0 4px 12px rgba(41,147,199,.28); }
+
+/* 平板（≥600dp 或横屏）：左侧边栏 + 顶部多标签栏 + 主内容区，接近桌面端 */
+html.mb-android.mb-tablet #sidebar { width: 208px; background: linear-gradient(180deg, var(--mb-navy), var(--mb-navy-2)); color: #e2e8f0; border-right: 1px solid rgba(41,147,199,.3); }
+html.mb-android.mb-tablet #sidebar .text-slate-900 { color: #f8fafc !important; }
+html.mb-android.mb-tablet #sidebar .text-slate-400 { color: #94b8d0 !important; }
+html.mb-android.mb-tablet #sidebar .sidebar-item { color: #dbeafe; }
+html.mb-android.mb-tablet #sidebar .sidebar-item.active { color: #fff; }
+html.mb-android.mb-tablet #sidebar-toggle { display: none !important; }
+html.mb-android.mb-tablet #sidebar-nav { display: flex; flex-direction: column; gap: 3px; }
+html.mb-android.mb-tablet #titlebar { height: 44px; }
+html.mb-android.mb-tablet #tab-bar { height: 44px; }
+html.mb-android.mb-tablet section[id^="page-"] { padding: 20px 24px; }
+
+/* 手机竖屏：Edge 风格顶栏 + 底部导航栏 + 全屏可滚动主体 */
+html.mb-android.mb-phone #sidebar { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: 100% !important; height: 58px; z-index: 9000; background: linear-gradient(90deg, var(--mb-navy), var(--mb-navy-2)); border-top: 1px solid rgba(41,147,199,.35); border-right: 0; box-shadow: 0 -6px 20px rgba(11,37,69,.28); }
+html.mb-android.mb-phone #sidebar > div:first-child, html.mb-android.mb-phone #sidebar-footer { display: none !important; }
+html.mb-android.mb-phone #sidebar-nav { display: flex; flex-direction: row; gap: 4px; padding: 6px 8px; overflow-x: auto; overflow-y: hidden; height: 58px; align-items: center; }
+html.mb-android.mb-phone #sidebar-nav .sidebar-item { flex: 0 0 auto; width: auto; padding: 7px 10px !important; justify-content: center; font-size: 11px; color: #dbeafe; border-radius: 8px; }
+html.mb-android.mb-phone #sidebar-nav .sidebar-item span:not(.premium-badge) { white-space: nowrap; }
+html.mb-android.mb-phone #titlebar { height: 42px; padding-bottom: env(safe-area-inset-top, 0px); }
+html.mb-android.mb-phone #tab-bar { height: 42px; }
+html.mb-android.mb-phone .tab-item { min-width: 104px; max-width: 150px; }
+html.mb-android.mb-phone main { height: calc(100% - 42px - 58px); }
+html.mb-android.mb-phone > div.flex { height: calc(100% - 42px); }
+html.mb-android.mb-phone section[id^="page-"] { padding: 12px 12px 86px; }
+html.mb-android.mb-phone #page-home { padding: 0; }
+html.mb-android.mb-phone #nav-url { font-size: 12px; padding: 6px 8px; }
+html.mb-android.mb-phone #nav-split { display: none !important; }
+html.mb-android.mb-phone #update-banner { top: 0; font-size: 12px; }
+html.mb-android.mb-phone .onboarding-box { max-height: 82vh; }
+html.mb-android.mb-phone .ob-step { padding: 20px 18px; }
+
+/* 左上角 AI 助手入口（仅按钮可点，容器不阻挡滚动） */
+#mb-android-ai {
+  position: fixed; top: 50px; left: 10px; z-index: 10002;
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border: 0; border-radius: 999px;
+  background: linear-gradient(135deg, var(--mb-cyan), var(--mb-navy-2));
+  color: #fff; font-size: 12px; font-weight: 800;
+  box-shadow: 0 4px 16px rgba(11,37,69,.32);
+  pointer-events: auto; touch-action: manipulation; cursor: pointer;
+}
+html.mb-android.mb-tablet #mb-android-ai { top: 54px; left: 222px; }
+
+/* 右下角设置悬浮按钮 */
+#mb-android-settings {
+  position: fixed; right: 14px; bottom: 70px; z-index: 10002;
+  width: 46px; height: 46px; border: 0; border-radius: 50%;
+  background: linear-gradient(135deg, var(--mb-cyan), var(--mb-navy-2));
+  color: #fff; font-size: 19px; box-shadow: 0 6px 20px rgba(11,37,69,.36);
+  pointer-events: auto; touch-action: manipulation; cursor: pointer;
+}
+html.mb-android.mb-tablet #mb-android-settings { bottom: 20px; right: 20px; }
+
+/* 注入的悬浮 AI 工具栏：容器穿透，仅按钮可点；上移避免与设置按钮重叠 */
+html.mb-android #mb-helper-btn:not([data-mb-float="1"]) { bottom: 128px !important; right: 10px !important; pointer-events: none !important; }
+html.mb-android #mb-helper-btn:not([data-mb-float="1"]) > * { pointer-events: auto !important; }
+html.mb-android #mb-helper-btn[data-mb-float="1"] { pointer-events: none !important; }
+html.mb-android #mb-helper-btn[data-mb-float="1"] > * { pointer-events: auto !important; }
+html.mb-android #mb-drag-handle, html.mb-android #mb-answer-drag-handle { touch-action: none; }
+html.mb-android #mb-toolbox-panel { max-width: calc(100vw - 24px); right: 10px !important; top: 96px !important; }

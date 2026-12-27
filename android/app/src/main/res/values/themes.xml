@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.MyApplication" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.MoonBazaarHelper" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#0B2545</item>
+        <item name="android:navigationBarColor">#0B2545</item>
+        <item name="android:windowBackground">#F2F6FB</item>
+    </style>
 </resources>

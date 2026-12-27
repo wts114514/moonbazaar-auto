@@ -55,20 +55,13 @@ if errorlevel 2 (set "PKG_TYPE=AAB") else (set "PKG_TYPE=APK")
 :: ---------- 4. 签名 ----------
 echo.
 echo ---------- 签名方式 ----------
-echo   [1] demo    演示签名 (signature/example.jks)
-echo   [2] custom  自定义签名 (keystore.properties)
-echo   [3] none    不签名 (仅 APK)
-choice /c 123 /m "输入序号"
-if errorlevel 3 (set "SIGN_MODE=none")   else ^
-if errorlevel 2 (set "SIGN_MODE=custom") else ^
-if errorlevel 1 (set "SIGN_MODE=demo")
+echo   [1] custom  正式签名 (keystore.properties)
+echo   [2] none    不签名 (仅 APK)
+choice /c 12 /m "输入序号"
+if errorlevel 2 (set "SIGN_MODE=none") else (set "SIGN_MODE=custom")
 
 if /i "%SIGN_MODE%"=="custom" if not exist "keystore.properties" (
     echo [ERROR] 未找到 keystore.properties & pause & exit /b 1
-)
-if /i "%SIGN_MODE%"=="demo" if not exist "signature\example.jks" (
-    echo [ERROR] 未找到 signature\example.jks，请先运行 init_signature.bat
-    pause & exit /b 1
 )
 if /i "%SIGN_MODE%"=="none" if /i "%PKG_TYPE%"=="AAB" (
     echo [ERROR] AAB 必须签名，signMode=none 不适用 & pause & exit /b 1

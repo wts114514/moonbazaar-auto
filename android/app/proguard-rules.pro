@@ -1,7 +1,7 @@
 # MoonBazaar Helper — R8/ProGuard 规则
 # 目标：全量混淆 + 保留 Compose / OkHttp / WebView JS 桥 / Android Keystore / org.json 运行时契约
 
-# WebView @JavascriptInterface：方法名必须与 assets/mb_ai_inject.js 一致，禁止混淆
+# WebView @JavascriptInterface：方法名必须与 assets/mbui/preload-inject.js 一致，禁止混淆
 -keepclassmembers,allowobfuscation class * {
     @android.webkit.JavascriptInterface <methods>;
 }
@@ -27,7 +27,7 @@
 
 # 数据模型（Gson/反射场景兜底；本项目使用 org.json，保留数据类避免 R8 误删）
 -keep class com.moonbazaar.helper.data.** { *; }
--keep class com.moonbazaar.helper.ui.MainViewModel { *; }
+-keep class com.moonbazaar.helper.bridge.** { *; }
 
 # 移除 Log.d / Log.v / Log.i（保留 w/e 以便关键告警可观测；日志中不得打印凭据）
 -assumenosideeffects class android.util.Log {
