@@ -10,6 +10,7 @@ import android.webkit.CookieManager
 import com.moonbazaar.helper.data.AiRepository
 import com.moonbazaar.helper.data.AndroidHeartbeat
 import com.moonbazaar.helper.data.ApkIntegrity
+import com.moonbazaar.helper.data.IntegrityReport
 import com.moonbazaar.helper.data.AppConfig
 import com.moonbazaar.helper.data.MailHelper
 import com.moonbazaar.helper.data.Session
@@ -29,7 +30,7 @@ import java.util.concurrent.TimeUnit
 class MbApiDispatcher(
     private val context: Context,
     private val aiRepo: AiRepository,
-    private val integrityProvider: () -> ApkIntegrity.IntegrityReport,
+    private val integrityProvider: () -> IntegrityReport,
     private val onEvent: (String, String) -> Unit
 ) {
     companion object {
@@ -63,7 +64,7 @@ class MbApiDispatcher(
         put("notifyMode", "in-app")
         put("aiProvider", "cloud")
         put("persona", aiRepo.getPersona())
-        put("templates", JSONArray(aiRepo.getTemplates().runCatching { JSONArray(it).toString() }.getOrDefault("[]")))
+        put("templates", JSONArray(runCatching { JSONArray(aiRepo.getTemplates()).toString() }.getOrDefault("[]")))
         put("gcTarget", 0)
         put("autoCollect", false)
         put("banGuard", true)

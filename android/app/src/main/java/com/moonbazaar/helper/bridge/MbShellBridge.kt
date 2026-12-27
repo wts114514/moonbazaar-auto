@@ -23,9 +23,11 @@ class MbShellBridge(
 
     @JavascriptInterface
     fun call(id: String, method: String, argsJson: String) {
-        val result = api.invoke(method, argsJson)
-        postResolve(id, result)
+        postResolve(id, invokeSync(method, argsJson))
     }
+
+    /** 标签内注入脚本同步 IPC 入口 */
+    fun invokeSync(method: String, argsJson: String): String = api.invoke(method, argsJson)
 
     fun postResolve(id: String, resultJson: String) {
         uiWebView.post {

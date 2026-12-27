@@ -12,6 +12,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebChromeClient
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import com.moonbazaar.helper.data.AiJsBridge
@@ -150,7 +151,6 @@ class MbTabManager(
         settings.setSupportMultipleWindows(false)
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         settings.cacheMode = WebSettings.LOAD_DEFAULT
-        settings.setAppCacheEnabled(true)
         CookieManager.getInstance().setAcceptCookie(true)
         val uaSuffix = " MoonBazaarHelper/Android android-v1.0.2"
         settings.userAgentString = (userAgent.ifBlank { settings.userAgentString }) + uaSuffix
@@ -215,6 +215,8 @@ class MbTabManager(
                 }
             }
 
+        }
+        webChromeClient = object : WebChromeClient() {
             override fun onReceivedTitle(view: WebView?, title: String?) {
                 signal(idFor(this@apply), "page-title-updated", JSONObject().put("title", title ?: ""))
             }
@@ -227,7 +229,7 @@ class MbTabManager(
 /** 供标签内注入脚本调用的同名原生桥，响应与 shell 一致的 IPC 通道。 */
 class MbTabBridge(private val shell: MbShellBridge) {
     @JavascriptInterface
-    fun invoke(channel: String, argsJson: String): String = shell.invoke(channel, argsJson)
+    fun invoke(channel: String, argsJson: String): String = shell.invokeSync(channel, argsJson)
 }
 
 /** 保留 KeyVault 引用，避免 R8 在桥接初始化时裁剪 Keystore 加密实现 */
