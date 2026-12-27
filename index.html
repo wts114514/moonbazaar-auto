@@ -317,4 +317,66 @@ textarea.input-box{width:100%;resize:vertical}
 function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.__toastT);window.__toastT=setTimeout(()=>t.classList.remove('show'),2200);}
 function copyText(t,msg){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast(msg||'已复制')).catch(()=>fb(t,msg));}else fb(t,msg);}
-function fb(t,msg){const ta=document.createElement('textarea');ta.va
+function fb(t,msg){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(msg||'已复制');}catch(e){toast('复制失败');}document.body.removeChild(ta);}
+const tb=document.getElementById('themeBtn');let th=localStorage.getItem('moonTheme')||'light';
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);tb.textContent=t==='dark'?'☀️':'🌙';localStorage.setItem('moonTheme',t);th=t;}
+setTheme(th);tb.onclick=()=>setTheme(th==='light'?'dark':'light');
+
+async function checkVersions(){
+  const fd='1.0.20',fa='android-v1.0.1';let d=fd,a=fa;
+  try{const r=await fetch('https://api.github.com/repos/wts114514/moonbazaar-auto/releases?per_page=20',{cache:'no-store'});if(r.ok){const l=await r.json();const rd=l.find(x=>/^v\d+\.\d+\.\d+$/.test(x.tag_name||''));const ra=l.find(x=>/^android-v/i.test(x.tag_name||''));if(rd)d=rd.tag_name.replace(/^v/,'');if(ra)a=ra.tag_name;}}catch(e){}
+  document.getElementById('helperVersion').textContent='v'+d;document.getElementById('androidVersion').textContent=a;
+  const dl=document.getElementById('androidDownloadBtn');if(dl)dl.href=`https://github.com/wts114514/moonbazaar-auto/releases/download/${a}/app-arm64-release.apk`;
+  if(d!==fd||a!==fa)document.getElementById('announceText').textContent=`桌面端 v${d} · 安卓端 ${a} 已发布！`;
+}
+checkVersions();
+
+document.querySelectorAll('.dl-btn').forEach(b=>b.addEventListener('click',()=>{setTimeout(()=>document.getElementById('mirrorTip').classList.add('show'),6000);}));
+
+const wd=document.getElementById('wDevice'),wp=document.getElementById('wPortable'),wa=document.getElementById('wAi');
+function updateWizard(){
+  const d=wd.value,p=wp.value,a=wa.value;let html='';
+  if(d==='win'){
+    if(p==='yes'){html=`<strong>推荐：桌面便携版 v1.0.20</strong><br>免安装，数据保存在同目录 data/，适合放 U 盘或不想写系统目录。<br><a class="hdl-btn third dl-btn" target="_blank" rel="noopener" href="https://github.com/wts114514/moonbazaar-auto/releases/download/v1.0.20/MoonBazaarHelper-Portable-1.0.20.exe">下载便携版</a>`;}
+    else{html=`<strong>推荐：桌面安装版 v1.0.20</strong><br>支持自动更新、安装/任务栏图标与旧版清理。<br><a class="hdl-btn dl-btn" target="_blank" rel="noopener" href="https://github.com/wts114514/moonbazaar-auto/releases/download/v1.0.20/MoonBazaarHelper-Setup-1.0.20.exe">下载安装版</a>`;}
+    if(a==='no')html+='<br><span style="font-size:.85rem">不需要 AI 也可以只用内置浏览器/站点数据，AI 可在设置中关闭。</span>';
+  }else if(d==='android'){
+    html=`<strong>推荐：Android 正式版 android-v1.0.1</strong><br>WebView 问卷 + AI/翻译/模板 + 多账号 + 邮件助手，需 Android arm64。<br><a class="hdl-btn third dl-btn" target="_blank" rel="noopener" href="https://github.com/wts114514/moonbazaar-auto/releases/download/android-v1.0.1/app-arm64-release.apk">下载 APK</a>`;
+  }else{
+    html=`<strong>推荐：泓祈 AI 问卷助手（油猴脚本）</strong><br>浏览器安装 Tampermonkey 后使用，轻量免安装，支持 AI 答题。<br><a class="hdl-btn secondary" target="_blank" rel="noopener" href="https://hongqi.us.ci">前往泓祈主页</a>`;
+  }
+  document.getElementById('wizardResult').innerHTML=html;
+}
+[wd,wp,wa].forEach(e=>e.addEventListener('change',updateWizard));updateWizard();
+
+const KNOWN_HASH={'73756e409fd8b5ed6f7bdec6716911702ccb85e332745527fb6daf82f6df3757':'桌面安装版 v1.0.20','91ee4743c64857436a58932477df42d7639c46cf6ece0cd35f17d30c8adebb22':'桌面便携版 v1.0.20','6ecfb91bdd06ce7b6cfd7043422b6a4db38aaf2380fbbb71cebaa52e35a4707d':'Android release android-v1.0.1'};
+document.getElementById('hashFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];const out=document.getElementById('hashResult');if(!f)return;
+  if(!window.crypto||!crypto.subtle){out.textContent='当前环境不支持本地 SHA-256 计算，请用系统工具校验';return;}
+  out.textContent='计算中...';
+  try{const buf=await f.arrayBuffer();const h=await crypto.subtle.digest('SHA-256',buf);const hex=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');
+    if(KNOWN_HASH[hex])out.textContent='✅ 匹配：'+KNOWN_HASH[hex];else out.textContent='❌ 未匹配已知版本，SHA-256：'+hex;
+  }catch(err){out.textContent='计算失败：'+err.message;}
+});
+
+document.getElementById('faqSearch').addEventListener('input',e=>{
+  const q=e.target.value.trim().toLowerCase();let show=0;
+  document.querySelectorAll('#faqList .faq-item').forEach(it=>{const hit=!q||it.textContent.toLowerCase().includes(q);it.style.display=hit?'':'none';if(hit)show++;});
+  document.getElementById('faqNoResult').style.display=show?'none':'block';
+});
+
+const TERMS=[['qualify','资格筛选 / 符合条件'],['screener','筛选题'],['attention check','注意力检查题'],['open-ended','开放式问答'],['single choice','单选题'],['multiple choice','多选题'],['rating scale','评分量表'],['demographic','人口统计信息'],['withdraw','提现'],['survey','问卷'],['incentive','奖励 / 激励'],['disqualify','不合格 / 被踢']];
+document.getElementById('termGrid').innerHTML=TERMS.map(([en,zh])=>`<div class="term-chip" onclick="this.classList.toggle('show')"><b>${escapeHtml(en)}</b><div class="zh">${escapeHtml(zh)}</div></div>`).join('');
+
+function genMailTemplate(){
+  const scene=document.getElementById('mailScene').value,nick=document.getElementById('mailNick').value.trim()||'用户',uid=document.getElementById('mailId').value.trim()||'（请填写）',extra=document.getElementById('mailExtra').value.trim();
+  const map={ban:'Account suspension appeal',withdraw:'Withdrawal issue',survey:'Survey issue',other:'General inquiry'};
+  const cn={ban:'账号封禁申诉',withdraw:'提现问题反馈',survey:'问卷异常反馈',other:'一般咨询'};
+  const body=`Subject: ${map[scene]} - ${cn[scene]} - ${uid}\n\n中文：\n您好，我是 MoonBazaar 用户 ${nick}，用户ID/相关编号：${uid}。\n问题类型：${cn[scene]}。\n${extra?('补充说明：'+extra+'\n'):''}\n请协助核查并告知处理结果，感谢。\n\nEnglish:\nHello, I am MoonBazaar user ${nick}, ID/reference: ${uid}.\nIssue type: ${map[scene]}.\n${extra?('Additional info: '+extra+'\n'):''}\nPlease help check and advise the result. Thank you.`;
+  document.getElementById('mailOutput').textContent=body;toast('邮件模板已生成');
+}
+
+const topBtn=document.getElementById('topBtn');window.addEventListener('scroll',()=>topBtn.classList.toggle('show',window.scrollY>300));topBtn.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+</script>
+</body>
+</html>
