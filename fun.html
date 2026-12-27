@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MoonBazaar · 娱乐互动</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css">
+<style>
+:root{--bg:#f0f8ff;--bgc:#fff;--txt:#154963;--txt2:#595857;--acc:#2993c7;--bd:#154963;--sh:#154963;--red:#dc3545;--green:#28a745;--gold:#f1c40f;--orange:#ff8a3d;--purple:#8b5cf6;--purple-bg:#f5f3ff}
+[data-theme="dark"]{--bg:#151e2a;--bgc:#1e2a3a;--txt:#c8d6e5;--txt2:#a0b4c8;--acc:#4dabf7;--bd:#4dabf7;--sh:#4dabf7;--purple-bg:#2a1f4a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Open Sans',system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--txt2);padding:15px;transition:background .4s,color .4s;background-image:radial-gradient(circle at 10% 20%,rgba(41,147,199,.06),transparent 40%),radial-gradient(circle at 90% 80%,rgba(241,196,15,.06),transparent 40%);background-attachment:fixed}
+.c{max-width:1000px;margin:0 auto}
+.hd{background:var(--bgc);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh);padding:1.2rem;margin-bottom:1.5rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;position:sticky;top:10px;z-index:100;border-radius:4px;backdrop-filter:blur(10px)}
+.lg{font-family:'Orbitron',system-ui,sans-serif;font-size:1.8rem;color:var(--txt);letter-spacing:1px;cursor:pointer;user-select:none}
+.lg span{color:var(--acc);text-shadow:0 0 10px rgba(41,147,199,.5)}
+.nav{display:flex;gap:.5rem .8rem;flex-wrap:wrap;align-items:center}
+.nav a{color:var(--txt);text-decoration:none;font-weight:700;font-size:.8rem;padding:4px 8px;border-radius:3px;transition:.2s}
+.nav a:hover{background:var(--acc);color:#fff}
+.nav .nav-back{background:linear-gradient(135deg,var(--purple),var(--acc));color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
+.nav .nav-fun{background:linear-gradient(135deg,var(--orange),var(--gold));color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
+.btn-t{border:2px solid var(--bd);background:var(--bgc);padding:5px 9px;cursor:pointer;color:var(--txt);font-weight:700;font-size:.85rem;border-radius:3px;font-family:inherit}
+.btn-t:hover{background:var(--txt);color:var(--bgc)}
+.card{background:var(--bgc);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh);padding:1.5rem;margin-bottom:1.5rem;border-radius:4px;position:relative;overflow:hidden;animation:fadeUp .6s ease-out}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.card::before{content:"";position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,var(--acc),var(--gold),var(--acc));background-size:200% 100%;animation:slide 6s linear infinite}
+@keyframes slide{0%{background-position:0% 0}100%{background-position:200% 0}}
+.ct{font-family:'Orbitron',system-ui,sans-serif;font-size:1.3rem;color:var(--txt);border-bottom:2px solid var(--bd);padding-bottom:.5rem;margin-bottom:1rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.interact-panel{background:var(--bgc);border:2px solid var(--bd);box-shadow:3px 3px 0 var(--sh);padding:1rem;border-radius:4px}
+.interact-panel h4{font-family:'Orbitron',system-ui,sans-serif;color:var(--txt);margin-bottom:.5rem}
+.input-box{padding:.45rem;border:1px solid var(--bd);border-radius:4px;background:var(--bgc);color:var(--txt);font-size:.88rem;font-family:inherit;max-width:100%}
+.two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem}
+.quiz-option{display:block;margin:.35rem 0;font-size:.88rem;color:var(--txt);cursor:pointer}
+.game-log{font-family:ui-monospace,Consolas,monospace;font-size:.82rem;background:var(--bg);border:1px solid var(--bd);padding:.5rem;border-radius:4px;min-height:48px;max-height:120px;overflow:auto;margin:.5rem 0;white-space:pre-line}
+.badge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem}
+.badge-item{border:2px solid var(--bd);background:var(--bg);padding:.7rem;border-radius:4px;font-size:.8rem;opacity:.55}
+.badge-item.unlocked{opacity:1;border-color:var(--green);box-shadow:2px 2px 0 var(--green)}
+.badge-item b{display:block;color:var(--txt);font-size:.86rem;margin-bottom:2px}
+.hdl-btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--purple),var(--acc));color:#fff;padding:.8rem 1.4rem;border:2px solid #000;box-shadow:4px 4px 0 #000;font-family:'Orbitron',system-ui,sans-serif;font-weight:700;text-decoration:none;border-radius:3px;font-size:.88rem;cursor:pointer}
+.hdl-btn.secondary{background:var(--bgc);color:var(--txt);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh);font-family:inherit}
+.hdl-btn.orange{background:linear-gradient(135deg,var(--orange),var(--red));color:#fff}
+.hdl-btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #000}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--txt);color:var(--bgc);padding:.6rem 1rem;border-radius:4px;font-weight:700;font-size:.85rem;z-index:400;display:none}
+#toast.show{display:block}
+.top-btn{position:fixed;bottom:20px;right:20px;background:var(--txt);color:var(--bgc);border:2px solid #000;box-shadow:4px 4px 0 #000;width:44px;height:44px;border-radius:50%;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:200}
+.top-btn.show{display:flex}
+.ft{margin-top:2rem;text-align:center;border-top:2px solid var(--bd);padding-top:1.5rem;font-weight:600}
+.ft a{color:var(--acc);text-decoration:none;font-weight:700}
+@media(max-width:768px){.hd{flex-direction:column;text-align:center;position:static}.hdl-btn{width:100%;justify-content:center}}
+</style>
+</head>
+<body>
+<div class="c">
+<header class="hd">
+  <div class="lg">Moon<span>Fun</span></div>
+  <div class="nav">
+    <a href="index.html" class="nav-back">← 返回软件页</a>
+    <a href="#persona">🎲 人设</a>
+    <a href="#fortune">🍀 运势</a>
+    <a href="#demo">📝 示例题</a>
+    <a href="#quiz">🧠 小测试</a>
+    <a href="#game">🔢 猜数字</a>
+    <a href="#badges">🏅 成就</a>
+    <a href="casino.html" class="nav-fun">🎰 游戏大厅</a>
+    <button class="btn-t" id="themeBtn" type="button">🌙</button>
+  </div>
+</header>
+
+<section class="card">
+  <h2 class="ct"><i class="fas fa-gamepad" style="color:var(--purple)"></i> 娱乐与互动（本地演示）</h2>
+  <p style="font-weight:600;color:var(--txt);line-height:1.7">
+    这里是纯前端娱乐与问卷辅助体验：随机人设、今日运势、示例题演练、答题人格测试、防坑小测验、猜数字、本机成就和留言板。所有数据只保存在你的浏览器，不涉及真实 GC 或账号。
+  </p>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem">
+    <a href="casino.html" class="hdl-btn orange">🎰 去游戏大厅</a>
+    <a href="index.html" class="hdl-btn secondary">📥 下载桌面/安卓端</a>
+  </div>
+</section>
+
+<section class="card" id="demo">
+  <h2 class="ct"><i class="fas fa-tasks" style="color:var(--orange)"></i> 示例题演练</h2>
+  <div class="interact-panel">
+    <p style="font-size:.86rem;color:var(--txt2);margin-bottom:.5rem">多选题：您平时使用哪些数码设备？</p>
+    <div id="demoMulti">
+      <label class="quiz-option"><input type="checkbox" value="智能手机"> 智能手机</label>
+      <label class="quiz-option"><input type="checkbox" value="平板电脑"> 平板电脑</label>
+      <label class="quiz-option"><input type="checkbox" value="笔记本电脑"> 笔记本电脑</label>
+      <label class="quiz-option"><input type="checkbox" value="智能手表"> 智能手表</label>
+      <label class="quiz-option"><input type="checkbox" value="游戏主机"> 游戏主机</label>
+    </div>
+    <p style="font-size:.86rem;color:var(--txt2);margin:.6rem 0 .3rem">单选题：您是否同意参与本次调查？</p>
+    <div id="demoSingle">
+      <label class="quiz-option"><input type="radio" name="demoSingle" value="同意"> 同意</label>
+      <label class="quiz-option"><input type="radio" name="demoSingle" value="不同意"> 不同意</label>
+    </div>
+    <div style="margin-top:.6rem;display:flex;gap:.5rem;flex-wrap:wrap">
+      <button class="btn-t" type="button" onclick="runDemoMatch()">演示匹配</button>
+      <button class="btn-t" type="button" onclick="resetDemo()">重置</button>
+    </div>
+    <div id="demoResult" style="margin-top:.6rem;font-size:.84rem;color:var(--txt);line-height:1.6"></div>
+  </div>
+</section>
+
+<section class="card" id="persona">
+  <h2 class="ct"><i class="fas fa-user-astronaut" style="color:var(--acc)"></i> 随机人设生成器（真随机）</h2>
+  <div class="two-col">
+    <div class="interact-panel">
+      <div id="personaBox" style="font-size:.88rem;line-height:1.75;color:var(--txt);margin-bottom:.8rem;white-space:pre-line;"></div>
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+        <button class="btn-t" type="button" onclick="genPersona()">换一个人设</button>
+        <button class="btn-t" type="button" onclick="copyText(document.getElementById('personaBox').innerText,'已复制人设')">复制人设</button>
+        <button class="btn-t" type="button" onclick="favPersona()">收藏人设</button>
+        <button class="btn-t" type="button" onclick="exportPersona()">导出模板格式</button>
+      </div>
+    </div>
+    <div class="interact-panel">
+      <h4>收藏的人设</h4>
+      <div id="personaFavs" style="font-size:.82rem;line-height:1.7;max-height:220px;overflow:auto"></div>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="fortune">
+  <h2 class="ct"><i class="fas fa-star" style="color:var(--gold)"></i> 今日问卷运势 / 幸运签</h2>
+  <div class="interact-panel">
+    <div id="fortuneBox" style="font-size:.88rem;color:var(--txt);line-height:1.75;min-height:96px;margin-bottom:.8rem;"></div>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+      <button class="btn-t" type="button" onclick="drawFortune()">抽一签</button>
+      <button class="btn-t" type="button" onclick="copyText(document.getElementById('fortuneBox').innerText,'已复制运势')">复制运势</button>
+      <button class="btn-t" type="button" onclick="applyLuckyColor()">应用幸运色主题</button>
+      <button class="btn-t" type="button" onclick="restoreThemeColor()">恢复默认主题色</button>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="quiz">
+  <h2 class="ct"><i class="fas fa-brain" style="color:var(--purple)"></i> 小测试</h2>
+  <div class="two-col">
+    <div class="interact-panel">
+      <h4>🧠 答题人格小测试</h4>
+      <div id="personalityQuiz"></div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem">
+        <button class="btn-t" type="button" onclick="submitPersonality()">查看结果</button>
+        <button class="btn-t" type="button" onclick="copyText(document.getElementById('personalityResult').innerText,'已复制结果')">复制结果</button>
+      </div>
+      <div id="personalityResult" style="margin-top:.6rem;font-size:.86rem;color:var(--txt);font-weight:700;line-height:1.6"></div>
+    </div>
+    <div class="interact-panel">
+      <h4>🚧 问卷防坑 5 题小测验</h4>
+      <div id="guardQuiz"></div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem">
+        <button class="btn-t" type="button" onclick="submitGuardQuiz()">提交测验</button>
+        <button class="btn-t" type="button" onclick="resetGuardQuiz()">重置</button>
+      </div>
+      <div id="guardResult" style="margin-top:.6rem;font-size:.85rem;color:var(--txt);line-height:1.7"></div>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="game">
+  <h2 class="ct"><i class="fas fa-dice" style="color:var(--green)"></i> 猜数字 & 留言板</h2>
+  <div class="two-col">
+    <div class="interact-panel">
+      <h4>🎲 猜数字 1–100（摸鱼）</h4>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+        <input id="guessInput" type="number" min="1" max="100" class="input-box" placeholder="输入 1-100" style="width:120px">
+        <button class="btn-t" type="button" onclick="guessNumber()">猜</button>
+        <button class="btn-t" type="button" onclick="resetGuess()">重置</button>
+      </div>
+      <div class="game-log" id="guessLog"></div>
+    </div>
+    <div class="interact-panel">
+      <h4>💬 互动留言板（本地演示）</h4>
+      <div id="guestbook" style="min-height:64px;max-height:160px;overflow-y:auto;margin-bottom:.8rem;font-size:.88rem;color:var(--txt2);"></div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+        <input id="guestName" class="input-box" placeholder="昵称" style="flex:0 0 96px;">
+        <input id="guestMsg" class="input-box" placeholder="留下你的邀请码 / 留言..." style="flex:1;min-width:160px;">
+        <button class="btn-t" type="button" onclick="addGuestMsg()">发送留言</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="badges">
+  <h2 class="ct"><i class="fas fa-medal" style="color:var(--gold)"></i> 本机成就徽章（仅 localStorage）</h2>
+  <div class="badge-grid" id="badgeGrid"></div>
+</section>
+
+<footer class="ft">
+  <p><i class="fas fa-moon"></i> MoonBazaar · 娱乐互动页</p>
+  <p style="margin-top:.5rem"><a href="index.html">返回软件介绍页</a> · <a href="casino.html">游戏大厅</a> · <a href="https://pan.moonbazaar.de5.net/market" target="_blank" rel="noopener">网盘</a></p>
+  <p style="font-size:.8rem;margin-top:.5rem;color:var(--txt2)">以上内容均为本地演示，不涉及真实 GC、账号或服务器数据。</p>
+</footer>
+</div>
+
+<button class="top-btn" id="topBtn" type="button"><i class="fas fa-arrow-up"></i></button>
+<div id="toast"></div>
+
+<script>
+function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function randInt(min,max){const range=max-min+1,buf=new Uint32Array(1),limit=Math.floor(4294967296/range)*range;let x;do{crypto.getRandomValues(buf);x=buf[0];}while(x>=limit);return min+(x%range);}
+function randFloat(){const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0]/4294967296;}
+function pick(a){return a[randInt(0,a.length-1)];}
+function pickMany(a,n){const c=a.slice();for(let i=c.length-1;i>0;i--){const j=randInt(0,i);[c[i],c[j]]=[c[j],c[i]];}return c.slice(0,Math.min(n,c.length));}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.__toastT);window.__toastT=setTimeout(()=>t.classList.remove('show'),2200);}
+function copyText(t,msg){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast(msg||'已复制')).catch(()=>fb(t,msg));}else fb(t,msg);}
+function fb(t,msg){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(msg||'已复制');}catch(e){toast('复制失败');}document.body.removeChild(ta);}
+
+const tb=document.getElementById('themeBtn');let th=localStorage.getItem('moonTheme')||'light';
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);tb.textContent=t==='dark'?'☀️':'🌙';localStorage.setItem('moonTheme',t);th=t;}
+setTheme(th);tb.onclick=()=>setTheme(th==='light'?'dark':'light');
+
+/* 成就（与 index.html 共用 mb_ach） */
+const ACH=[{id:'visit',n:'初见月面',d:'访问页面'},{id:'fortune',n:'抽签一次',d:'抽取幸运签'},{id:'persona',n:'收藏人设',d:'收藏随机人设'},{id:'demo',n:'示例演练',d:'完成示例题匹配'},{id:'quiz',n:'防坑达人',d:'防坑测验≥4题'},{id:'game',n:'猜数字成功',d:'猜中 1-100'}];
+function getAch(){try{return JSON.parse(localStorage.getItem('mb_ach')||'[]')}catch(e){return[]}}
+function unlockAch(id){const a=getAch();if(!a.includes(id)){a.push(id);localStorage.setItem('mb_ach',JSON.stringify(a));toast('解锁成就：'+(ACH.find(x=>x.id===id)||{}).n);renderAch();}}
+function renderAch(){const a=getAch();document.getElementById('badgeGrid').innerHTML=ACH.map(x=>`<div class="badge-item ${a.includes(x.id)?'unlocked':''}"><b>${x.n}</b>${x.d}</div>`).join('');}
+unlockAch('visit');renderAch();
+
+/* 示例题 */
+function runDemoMatch(){
+  const checks=[...document.querySelectorAll('#demoMulti input:checked')].map(x=>x.value);
+  const single=document.querySelector('#demoSingle input:checked');
+  const simAnswer=['智能手机','笔记本电脑','智能手表'];
+  const hit=checks.filter(x=>simAnswer.includes(x));
+  const missing=simAnswer.filter(x=>!checks.includes(x));
+  let txt=`<strong>模拟 AI 参考答案（多选）：</strong>${simAnswer.join('、')}<br>`;
+  if(!checks.length)txt+='你还没有勾选多选项。<br>';
+  else txt+=`你勾选了：${checks.join('、')}；命中：${hit.length?hit.join('、'):'无'}；未选但参考答案包含：${missing.length?missing.join('、'):'无'}<br>`;
+  txt+=`<strong>单选题模拟答案：</strong>同意；你的选择：${single?single.value:'未选'}`;
+  document.getElementById('demoResult').innerHTML=txt;
+  document.querySelectorAll('#demoMulti label').forEach(l=>{const v=l.querySelector('input').value;l.style.color=simAnswer.includes(v)?'var(--green)':'';});
+  unlockAch('demo');
+}
+function resetDemo(){document.querySelectorAll('#demoMulti input,#demoSingle input').forEach(x=>x.checked=false);document.getElementById('demoResult').innerHTML='';document.querySelectorAll('#demoMulti label').forEach(l=>l.style.color='');}
+
+/* 人设 */
+const CITY_POOL=['上海','北京','广州','深圳','杭州','成都','武汉','南京','西安','重庆','苏州','天津','长沙','郑州','青岛','宁波','东莞','佛山','合肥','福州','厦门','济南','大连','沈阳','昆明','南昌','贵阳','南宁','太原','石家庄'];
+const EDU_POOL=['高中','中专','大专','本科','本科','本科','硕士','硕士','博士'];
+const JOB_POOL=['软件工程师','前端开发','后端开发','测试工程师','产品经理','项目经理','UI设计师','数据分析师','算法工程师','运维工程师','新媒体运营','内容运营','电商运营','市场营销','销售经理','人力资源专员','财务专员','会计','审计师','银行柜员','中小学教师','大学讲师','翻译','外贸业务员','采购专员','护士','药剂师','摄影师','平面设计师','室内设计师','房产经纪人','咖啡师','厨师','导游','客服主管','自由职业者','自媒体创作者','视频剪辑师','电商店主'];
+const HOBBY_POOL=['数码','游戏','摄影','旅行','咖啡','健身','跑步','游泳','羽毛球','篮球','足球','阅读','看电影','追剧','动漫','音乐','吉他','钢琴','绘画','烹饪','烘焙','养猫','养狗','园艺','露营','钓鱼','骑行','登山','滑雪','桌游','收藏','模型','汽车','穿搭','书法','编程','写作','历史','理财','茶道'];
+const BRAND_POOL=['iPhone','安卓旗舰','MacBook','Windows 笔记本','iPad','Switch','PS5','Xbox','智能手表','无线耳机','机械键盘'];
+const DISTRICT_POOL=['市区','高新区','开发区','老城区','新区','中心城区','郊区'];
+function generateRandomPersona(){
+  const gender=pick(['男','女']),age=randInt(18,68),city=pick(CITY_POOL),district=pick(DISTRICT_POOL),edu=pick(EDU_POOL),job=pick(JOB_POOL);
+  const marriage=age<23?pick(['未婚','恋爱中']):pick(['未婚','未婚','已婚','已婚','离异']);
+  const children=((marriage==='已婚'||marriage==='离异')&&age>=26)?pick(['无子女','1个孩子','2个孩子']):'无子女';
+  const base=4000+Math.max(0,(age-18)*160);
+  const cf=['上海','北京','深圳','广州','杭州'].includes(city)?1.8:['成都','武汉','南京','苏州','天津','西安','重庆','长沙'].includes(city)?1.3:1.0;
+  const jf=/工程师|算法|产品|经理|设计|金融|律师|顾问/.test(job)?1.5:1.0;
+  const income=Math.max(2000,Math.round(base*cf*jf*(0.65+randFloat()*1.1)/100)*100);
+  const incomeText=income>=10000?`月入约 ${(income/10000).toFixed(1)} 万`:`月入约 ${income} 元`;
+  return [`性别：${gender}`,`年龄：${age} 岁`,`居住：${city} · ${district}`,`学历：${edu}`,`职业：${job}`,`婚姻/家庭：${marriage}，${children}`,`收入：${incomeText}`,`常用设备：${pick(BRAND_POOL)}`,`兴趣爱好：${pickMany(HOBBY_POOL,randInt(3,5)).join('、')}`].join('\n');
+}
+function genPersona(){document.getElementById('personaBox').innerText=generateRandomPersona();}
+genPersona();
+function getFavs(){try{return JSON.parse(localStorage.getItem('mb_persona_favs')||'[]')}catch(e){return[]}}
+function renderFavs(){const f=getFavs();document.getElementById('personaFavs').innerHTML=f.length?f.map((t,i)=>`<div style="border-bottom:1px solid var(--bd);padding:.3rem 0"><div style="white-space:pre-line">${escapeHtml(t)}</div><button class="btn-t" type="button" onclick="removeFav(${i})">删除</button> <button class="btn-t" type="button" onclick="copyText(${JSON.stringify(t)},'已复制收藏人设')">复制</button></div>`).join(''):'<span style="color:#888">暂无收藏人设</span>';}
+function favPersona(){const t=document.getElementById('personaBox').innerText.trim();if(!t)return;const f=getFavs();if(f.includes(t)){toast('已在收藏中');return;}f.unshift(t);localStorage.setItem('mb_persona_favs',JSON.stringify(f.slice(0,20)));renderFavs();unlockAch('persona');toast('已收藏人设');}
+function removeFav(i){const f=getFavs();f.splice(i,1);localStorage.setItem('mb_persona_favs',JSON.stringify(f));renderFavs();}
+function exportPersona(){const t=document.getElementById('personaBox').innerText.trim();copyText(`人设-${new Date().toLocaleString()}\n${t}`,'已复制模板格式人设');}
+renderFavs();
+
+/* 运势 */
+const FORTUNE_LEVELS=[{name:'大吉',color:'#16a34a',weight:12},{name:'中吉',color:'#22c55e',weight:18},{name:'小吉',color:'#65a30d',weight:22},{name:'吉',color:'#0ea5e9',weight:20},{name:'末吉',color:'#f59e0b',weight:14},{name:'平',color:'#64748b',weight:10},{name:'小凶',color:'#dc2626',weight:4}];
+const GOOD_ACTIONS=['先看被踢记录再开问卷','多选题用顿号整理好答案','先做短问卷热身','手动核对 AI 答案再提交','保持前后人设一致','适当切换备用 AI 接口','先完成高 GC 低风险任务','认真读题干再勾选','检查代理/VPN 提示','保存常用答案模板'];
+const BAD_ACTIONS=['全选同一选项','连续秒点提交','忽略题目里的否定词','多开多个问卷乱跳','提交前不看确认页','频繁刷新问卷页面','同一人设前后矛盾','把 AI 输出原样粘贴不检查'];
+const COLORS=[{n:'天蓝',h:'#2993c7'},{n:'薄荷绿',h:'#10b981'},{n:'暖橙',h:'#f97316'},{n:'樱花粉',h:'#ec4899'},{n:'雾霾蓝',h:'#64748b'},{n:'香槟金',h:'#d4a017'},{n:'森林绿',h:'#16a34a'},{n:'酒红',h:'#9f1239'},{n:'丁香紫',h:'#8b5cf6'},{n:'柠檬黄',h:'#eab308'}];
+const DIRECTIONS=['正东','正西','正南','正北','东南','西南','东北','西北'];
+let currentLucky=null;
+function weightedPick(list){const total=list.reduce((s,i)=>s+i.weight,0);let r=randInt(1,total);for(const i of list){if(r<=i.weight)return i;r-=i.weight;}return list[0];}
+function drawFortune(){
+  const level=weightedPick(FORTUNE_LEVELS),score=randInt(58,99),luckyNum=randInt(0,99),luckyColor=pick(COLORS),luckyDir=pick(DIRECTIONS),luckyHour=randInt(7,23);
+  currentLucky=luckyColor;localStorage.setItem('mb_lucky_color',JSON.stringify(luckyColor));
+  document.getElementById('fortuneBox').innerHTML=`<div style="font-family:'Orbitron',monospace;font-size:1.05rem;color:${level.color};margin-bottom:4px">${level.name} · 问卷运势 ${score}%</div><div>幸运数字：<b>${luckyNum}</b> ｜ 幸运色：<b>${luckyColor.n}</b> ｜ 吉位：<b>${luckyDir}</b> ｜ 吉时：<b>${luckyHour}:00 前后</b></div><div>✅ 宜：${escapeHtml(pickMany(GOOD_ACTIONS,3).join('；'))}</div><div>🚫 忌：${escapeHtml(pickMany(BAD_ACTIONS,2).join('；'))}</div>`;
+  unlockAch('fortune');
+}
+drawFortune();
+function applyLuckyColor(){let c=currentLucky;if(!c){try{c=JSON.parse(localStorage.getItem('mb_lucky_color'))}catch(e){}}if(!c){toast('请先抽一签');return;}document.documentElement.style.setProperty('--acc',c.h);document.documentElement.style.setProperty('--bd',c.h);document.documentElement.style.setProperty('--sh',c.h);toast('已应用幸运色：'+c.n);}
+function restoreThemeColor(){document.documentElement.style.removeProperty('--acc');document.documentElement.style.removeProperty('--bd');document.documentElement.style.removeProperty('--sh');toast('已恢复默认主题色');}
+try{const saved=JSON.parse(localStorage.getItem('mb_lucky_color'));if(saved&&saved.h)currentLucky=saved;}catch(e){}
+
+/* 人格测试 */
+const PQ=[
+  {q:'看到一道很长的大题，你通常：',o:[['先拆小题慢慢看',1],['凭直觉抓关键词',2],['先看选项猜意图',3]]},
+  {q:'多选题你一般：',o:[['保守选 1-2 个',1],['选 2-3 个顺眼项',2],['全选再排除',3]]},
+  {q:'遇到“以上都不是”选项：',o:[['会认真判断',1],['直接忽略',2],['看心情',3]]},
+  {q:'被踢之后你会：',o:[['先查记录再继续',1],['直接换一题',2],['先休息一下',3]]},
+  {q:'对 AI 参考答案：',o:[['手动核对',1],['大致改改',2],['直接照填',3]]}
+];
+function renderPersonality(){document.getElementById('personalityQuiz').innerHTML=PQ.map((x,i)=>`<div style="margin-bottom:.4rem"><div style="font-size:.84rem;font-weight:700;color:var(--txt)">${i+1}. ${x.q}</div>${x.o.map(o=>`<label class="quiz-option"><input type="radio" name="pq${i}" value="${o[1]}"> ${o[0]}</label>`).join('')}</div>`).join('');}
+renderPersonality();
+function submitPersonality(){let sum=0,n=0;for(let i=0;i<PQ.length;i++){const el=document.querySelector(`input[name="pq${i}"]:checked`);if(el){sum+=Number(el.value);n++;}}if(n<PQ.length){toast('请完成全部 5 题');return;}let type=sum<=8?'稳健考据型':sum<=12?'直觉快答型':'羊毛探索型';let desc={'稳健考据型':'稳扎稳打，较少踩坑，适合高价值长问卷','直觉快答型':'速度与准确平衡，适合日常短问卷','羊毛探索型':'勇于尝试，注意核对否定项与风控提示'}[type];document.getElementById('personalityResult').textContent=`你的类型：${type}（${sum} 分）— ${desc}`;}
+
+/* 防坑测验 */
+const GQ=[
+  {q:'看到“您是否不同意以下说法？”应该：',o:['快速选同意','注意否定词再选','随便选'],a:1,ex:'否定词会反转题意，先圈出再选。'},
+  {q:'多选题通常怎么答更自然？',o:['全选','只选一个','选 2-3 个符合的'],a:2,ex:'不要全选或只选一个，除非题目要求。'},
+  {q:'做问卷前最值得看的是：',o:['被踢/高危题记录','背景音乐','字体大小'],a:0,ex:'被踢记录能提示高危题号。'},
+  {q:'注意力检查题通常：',o:['随便答','按题目要求选指定选项','跳过'],a:1,ex:'注意力题必须按指令选，否则容易被踢。'},
+  {q:'频繁秒点提交会：',o:['提高通过率','增加风控风险','无影响'],a:1,ex:'过快、机械作答容易被风控。'}
+];
+function renderGuard(){document.getElementById('guardQuiz').innerHTML=GQ.map((x,i)=>`<div style="margin-bottom:.5rem"><div style="font-size:.84rem;font-weight:700;color:var(--txt)">${i+1}. ${x.q}</div>${x.o.map((o,j)=>`<label class="quiz-option"><input type="radio" name="gq${i}" value="${j}"> ${o}</label>`).join('')}</div>`).join('');}
+renderGuard();
+function submitGuardQuiz(){let score=0;let html='';GQ.forEach((x,i)=>{const el=document.querySelector(`input[name="gq${i}"]:checked`);const ok=el&&Number(el.value)===x.a;if(ok)score++;html+=`<div><b>${i+1}. ${ok?'✅':'❌'}</b> 正确答案：${x.o[x.a]}。${x.ex}</div>`;});document.getElementById('guardResult').innerHTML=`<div style="font-weight:800;color:var(--txt)">得分：${score}/5</div>`+html;if(score>=4)unlockAch('quiz');}
+function resetGuardQuiz(){document.querySelectorAll('#guardQuiz input').forEach(x=>x.checked=false);document.getElementById('guardResult').innerHTML='';}
+
+/* 猜数字 */
+let guessTarget=randInt(1,100),guessTries=0;
+function guessNumber(){const v=Number(document.getElementById('guessInput').value);if(!v||v<1||v>100){toast('请输入 1-100');return;}guessTries++;let msg;if(v===guessTarget){msg=`🎉 正确！数字是 ${guessTarget}，用了 ${guessTries} 次`;unlockAch('game');}else if(v<guessTarget)msg=`${v} 太小了`;else msg=`${v} 太大了`;document.getElementById('guessLog').innerHTML=(msg+'\n'+document.getElementById('guessLog').innerHTML).slice(0,1200);document.getElementById('guessInput').value='';}
+function resetGuess(){guessTarget=randInt(1,100);guessTries=0;document.getElementById('guessLog').textContent='已重置，猜一个 1-100 的数字';}
+resetGuess();
+
+/* 留言板 */
+function addGuestMsg(){const name=document.getElementById('guestName').value.trim()||'匿名',msg=document.getElementById('guestMsg').value.trim();if(!msg)return;const list=JSON.parse(localStorage.getItem('mb_guestbook')||'[]');list.unshift({name,msg,time:new Date().toLocaleString()});localStorage.setItem('mb_guestbook',JSON.stringify(list.slice(0,50)));document.getElementById('guestMsg').value='';renderGuestbook();}
+function renderGuestbook(){const list=JSON.parse(localStorage.getItem('mb_guestbook')||'[]');document.getElementById('guestbook').innerHTML=list.length?list.map(i=>`<div style="padding:.35rem 0;border-bottom:1px solid var(--bd)"><strong>${escapeHtml(i.name)}</strong> <span style="font-size:.75rem;color:#888">${escapeHtml(i.time)}</span><br>${escapeHtml(i.msg)}</div>`).join(''):'<div style="color:#888">暂无留言</div>';}
+renderGuestbook();
+
+const topBtn=document.getElementById('topBtn');window.addEventListener('scroll',()=>topBtn.classList.toggle('show',window.scrollY>300));topBtn.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+</script>
+</body>
+</html>
