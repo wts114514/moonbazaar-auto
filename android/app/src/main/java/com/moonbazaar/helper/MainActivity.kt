@@ -62,8 +62,9 @@ class MainActivity : ComponentActivity() {
         root.addView(tabContainer)
         setContentView(root)
 
-        val api = MbApiDispatcher(applicationContext, aiRepository, { r ->
-            MbIntegrityState(r.ok, r.signatureSha256, r.apkSha256, r.warning)
+        val api = MbApiDispatcher(applicationContext, aiRepository, {
+            MbIntegrityState(integrityReport.ok, integrityReport.signatureSha256,
+                integrityReport.apkSha256, integrityReport.warning)
         }) { channel, data ->
             shell.emit(channel, data)
         }
