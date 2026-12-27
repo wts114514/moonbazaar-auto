@@ -7,107 +7,90 @@
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css">
 <style>
-:root{
-  --bg:#f0f8ff;--bgc:#fff;--txt:#154963;--txt2:#595857;--acc:#2993c7;--bd:#154963;--sh:#154963;
-  --red:#dc3545;--green:#28a745;--gold:#f1c40f;--gold-bg:#fffbe6;--orange:#ff8a3d;
-  --purple:#8b5cf6;--purple-bg:#f5f3ff
-}
-[data-theme="dark"]{
-  --bg:#151e2a;--bgc:#1e2a3a;--txt:#c8d6e5;--txt2:#a0b4c8;--acc:#4dabf7;--bd:#4dabf7;
-  --sh:#4dabf7;--gold-bg:#3d3416;--purple-bg:#2a1f4a
-}
+:root{--bg:#f0f8ff;--bgc:#fff;--txt:#154963;--txt2:#595857;--acc:#2993c7;--bd:#154963;--sh:#154963;--red:#dc3545;--green:#28a745;--gold:#f1c40f;--orange:#ff8a3d;--purple:#8b5cf6;--purple-bg:#f5f3ff}
+[data-theme="dark"]{--bg:#151e2a;--bgc:#1e2a3a;--txt:#c8d6e5;--txt2:#a0b4c8;--acc:#4dabf7;--bd:#4dabf7;--sh:#4dabf7;--purple-bg:#2a1f4a}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{
-  font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt2);padding:15px;
-  transition:background .4s,color .4s;
-  background-image:radial-gradient(circle at 10% 20%,rgba(41,147,199,.06),transparent 40%),radial-gradient(circle at 90% 80%,rgba(241,196,15,.06),transparent 40%);
-  background-attachment:fixed
-}
+body{font-family:'Open Sans',system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--txt2);padding:15px;transition:background .4s,color .4s;background-image:radial-gradient(circle at 10% 20%,rgba(41,147,199,.06),transparent 40%),radial-gradient(circle at 90% 80%,rgba(241,196,15,.06),transparent 40%);background-attachment:fixed}
 .c{max-width:1000px;margin:0 auto}
-.announce-bar{
-  background:linear-gradient(90deg,var(--purple),var(--acc));color:#fff;padding:.6rem 1rem;border-radius:4px;
-  margin-bottom:1rem;font-weight:700;font-size:.9rem;text-align:center;box-shadow:2px 2px 0 var(--sh);
-  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;animation:fadeIn .5s
-}
-.announce-bar a{color:#fff;text-decoration:underline;margin-left:5px}
-.hd{
-  background:var(--bgc);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh);padding:1.2rem;margin-bottom:1.5rem;
-  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;position:sticky;top:10px;
-  z-index:100;border-radius:4px;backdrop-filter:blur(10px)
-}
-.lg{font-family:'Orbitron';font-size:1.8rem;color:var(--txt);letter-spacing:1px}
+.announce-bar{background:linear-gradient(90deg,var(--purple),var(--acc));color:#fff;padding:.6rem 1rem;border-radius:4px;margin-bottom:1rem;font-weight:700;font-size:.9rem;text-align:center;box-shadow:2px 2px 0 var(--sh);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.announce-bar a{color:#fff;text-decoration:underline}
+.hd{background:var(--bgc);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh);padding:1.2rem;margin-bottom:1.5rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;position:sticky;top:10px;z-index:100;border-radius:4px;backdrop-filter:blur(10px)}
+.lg{font-family:'Orbitron',system-ui,sans-serif;font-size:1.8rem;color:var(--txt);letter-spacing:1px;cursor:pointer;user-select:none}
 .lg span{color:var(--acc);text-shadow:0 0 10px rgba(41,147,199,.5)}
 .nav{display:flex;gap:.5rem .8rem;flex-wrap:wrap;align-items:center}
 .nav a{color:var(--txt);text-decoration:none;font-weight:700;font-size:.8rem;padding:4px 8px;border-radius:3px;transition:.2s}
 .nav a:hover{background:var(--acc);color:#fff}
 .nav .nav-download{background:linear-gradient(135deg,var(--purple),var(--acc));color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
-.nav .nav-android{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
 .nav .nav-pan{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
-.btn-t{border:2px solid var(--bd);background:var(--bgc);padding:5px 9px;cursor:pointer;color:var(--txt);font-weight:700;font-size:.85rem;border-radius:3px}
-.btn-t:hover{background:var(--txt);color:var(--bgc);transform:translateY(-1px)}
-.card{
-  background:var(--bgc);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh);padding:1.5rem;margin-bottom:1.5rem;
-  border-radius:4px;position:relative;overflow:hidden;animation:fadeUp .6s ease-out
-}
+.nav .nav-fun{background:linear-gradient(135deg,var(--orange),var(--gold));color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
+.btn-t{border:2px solid var(--bd);background:var(--bgc);padding:5px 9px;cursor:pointer;color:var(--txt);font-weight:700;font-size:.85rem;border-radius:3px;font-family:inherit}
+.btn-t:hover{background:var(--txt);color:var(--bgc)}
+.card{background:var(--bgc);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh);padding:1.5rem;margin-bottom:1.5rem;border-radius:4px;position:relative;overflow:hidden;animation:fadeUp .6s ease-out}
 @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-.card::before{
-  content:"";position:absolute;top:0;left:0;width:100%;height:3px;
-  background:linear-gradient(90deg,var(--acc),var(--gold),var(--acc));background-size:200% 100%;animation:slide 6s linear infinite
-}
+.card::before{content:"";position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,var(--acc),var(--gold),var(--acc));background-size:200% 100%;animation:slide 6s linear infinite}
 @keyframes slide{0%{background-position:0% 0}100%{background-position:200% 0}}
-.ct{
-  font-family:'Orbitron';font-size:1.3rem;color:var(--txt);border-bottom:2px solid var(--bd);
-  padding-bottom:.5rem;margin-bottom:1rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap
-}
+.ct{font-family:'Orbitron',system-ui,sans-serif;font-size:1.3rem;color:var(--txt);border-bottom:2px solid var(--bd);padding-bottom:.5rem;margin-bottom:1rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .special{border:2px solid var(--orange);box-shadow:4px 4px 0 var(--orange);background:linear-gradient(135deg,#fff5eb,var(--bgc))}
 .special::before{background:linear-gradient(90deg,var(--orange),var(--gold),var(--orange));background-size:200% 100%}
 .special .ct{border-bottom-color:var(--orange)}
 .helper-card{border:3px solid var(--purple);box-shadow:6px 6px 0 var(--purple);background:linear-gradient(135deg,var(--purple-bg),var(--bgc))}
 .helper-card .ct{border-bottom-color:var(--purple);font-size:1.5rem}
-.helper-badge{display:inline-block;background:var(--purple);color:#fff;font-size:.7rem;padding:3px 10px;border-radius:10px;font-weight:700;margin-left:8px;font-family:'Orbitron'}
+.helper-badge,.android-badge{display:inline-block;color:#fff;font-size:.7rem;padding:3px 10px;border-radius:10px;font-weight:700;margin-left:8px;font-family:'Orbitron',monospace}
+.helper-badge{background:var(--purple)} .android-badge{background:var(--green)}
 .android-card{border:3px solid var(--green);box-shadow:6px 6px 0 var(--green);background:linear-gradient(135deg,#ebfff3,var(--bgc))}
 .android-card .ct{border-bottom-color:var(--green);font-size:1.5rem}
-.android-badge{display:inline-block;background:var(--green);color:#fff;font-size:.7rem;padding:3px 10px;border-radius:10px;font-weight:700;margin-left:8px;font-family:'Orbitron'}
 .helper-sub{font-size:1.05rem;font-weight:700;color:var(--txt);margin-bottom:1.2rem;line-height:1.6}
 .helper-features{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin:1.5rem 0}
 .hf{background:var(--bgc);border:2px solid var(--bd);padding:1rem;border-radius:4px;box-shadow:3px 3px 0 var(--sh);transition:.2s}
 .hf:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--sh)}
 .hf-icon{font-size:1.8rem;margin-bottom:.5rem;display:block}
-.hf-title{font-family:'Orbitron';font-weight:700;font-size:.95rem;color:var(--txt);margin-bottom:.3rem}
-.hf-desc{font-size:.82rem;color:var(--txt2);font-weight:500;line-height:1.5}
+.hf-title{font-family:'Orbitron',system-ui,sans-serif;font-weight:700;font-size:.95rem;color:var(--txt);margin-bottom:.3rem}
+.hf-desc{font-size:.82rem;color:var(--txt2);line-height:1.5}
 .helper-download{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;margin-top:1.5rem;padding-top:1.5rem;border-top:2px dashed var(--bd)}
-.hdl-btn{
-  display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--purple),var(--acc));color:#fff;
-  padding:.9rem 1.6rem;border:2px solid #000;box-shadow:4px 4px 0 #000;font-family:'Orbitron';font-weight:700;
-  text-decoration:none;border-radius:3px;transition:.15s;font-size:.9rem;cursor:pointer
-}
-.hdl-btn.secondary{background:var(--bgc);color:var(--txt);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh)}
+.hdl-btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--purple),var(--acc));color:#fff;padding:.9rem 1.6rem;border:2px solid #000;box-shadow:4px 4px 0 #000;font-family:'Orbitron',system-ui,sans-serif;font-weight:700;text-decoration:none;border-radius:3px;font-size:.9rem;cursor:pointer}
+.hdl-btn.secondary{background:var(--bgc);color:var(--txt);border:2px solid var(--bd);box-shadow:4px 4px 0 var(--sh);font-family:inherit}
 .hdl-btn.third{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
 .hdl-btn.orange{background:linear-gradient(135deg,var(--orange),var(--red));color:#fff}
 .hdl-btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #000}
-.hdl-btn.secondary:hover{background:var(--bg);box-shadow:6px 6px 0 var(--sh)}
 .helper-meta{text-align:center;font-size:.8rem;color:var(--txt2);font-weight:600;margin-top:1rem;display:flex;justify-content:center;gap:1.2rem;flex-wrap:wrap}
 .faq-item{background:var(--bgc);border:2px solid var(--bd);border-radius:4px;box-shadow:3px 3px 0 var(--sh);margin-bottom:.6rem}
-.faq-item summary{padding:.9rem 1.2rem;cursor:pointer;font-family:'Orbitron';font-weight:700;color:var(--txt);font-size:.95rem}
+.faq-item summary{padding:.9rem 1.2rem;cursor:pointer;font-family:'Orbitron',system-ui,sans-serif;font-weight:700;color:var(--txt);font-size:.95rem}
 .faq-item p{padding:0 1.2rem 1rem;font-size:.88rem;line-height:1.7}
 .chat-card{border:2px solid var(--acc);box-shadow:4px 4px 0 var(--acc);text-align:center}
 .interact-panel{background:var(--bgc);border:2px solid var(--bd);box-shadow:3px 3px 0 var(--sh);padding:1rem;border-radius:4px}
-.interact-panel h4{font-family:'Orbitron';color:var(--txt);margin-bottom:.5rem}
-.input-box{padding:.45rem;border:1px solid var(--bd);border-radius:4px;background:var(--bgc);color:var(--txt);font-size:.88rem}
+.interact-panel h4{font-family:'Orbitron',system-ui,sans-serif;color:var(--txt);margin-bottom:.5rem}
+.input-box{padding:.45rem;border:1px solid var(--bd);border-radius:4px;background:var(--bgc);color:var(--txt);font-size:.88rem;font-family:inherit;max-width:100%}
+textarea.input-box{width:100%;resize:vertical}
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+.two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem}
+.compare-table{width:100%;border-collapse:collapse;font-size:.86rem}
+.compare-table th,.compare-table td{border:1px solid var(--bd);padding:.55rem .6rem;text-align:left}
+.compare-table th{background:var(--bg);color:var(--txt);font-family:'Orbitron',system-ui,sans-serif;font-size:.8rem}
+.wizard-row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:.8rem}
+.wizard-row label{font-weight:700;color:var(--txt);min-width:140px}
+.wizard-result{background:var(--bg);border:2px dashed var(--bd);padding:1rem;border-radius:4px;line-height:1.7}
+.hash-list{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;word-break:break-all;line-height:1.6;background:var(--bg);padding:.7rem;border-radius:4px;border:1px solid var(--bd)}
+.term-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem}
+.term-chip{background:var(--bg);border:1px solid var(--bd);padding:.5rem .7rem;border-radius:4px;font-size:.82rem;cursor:pointer}
+.term-chip b{color:var(--txt)}
+.term-chip .zh{display:none;color:var(--acc);font-weight:700;margin-top:2px}
+.term-chip.show .zh{display:block}
+#mirrorTip{position:fixed;right:16px;bottom:70px;z-index:300;background:var(--bgc);border:2px solid var(--orange);box-shadow:3px 3px 0 var(--sh);padding:.8rem 1rem;border-radius:4px;max-width:300px;font-size:.85rem;display:none}
+#mirrorTip.show{display:block}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--txt);color:var(--bgc);padding:.6rem 1rem;border-radius:4px;font-weight:700;font-size:.85rem;z-index:400;display:none}
+#toast.show{display:block}
 .top-btn{position:fixed;bottom:20px;right:20px;background:var(--txt);color:var(--bgc);border:2px solid #000;box-shadow:4px 4px 0 #000;width:44px;height:44px;border-radius:50%;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:200}
 .top-btn.show{display:flex}
 .ft{margin-top:2rem;text-align:center;border-top:2px solid var(--bd);padding-top:1.5rem;font-weight:600}
 .ft a{color:var(--acc);text-decoration:none;font-weight:700}
-@media(max-width:768px){
-  .hd{flex-direction:column;text-align:center;position:static}
-  .helper-features{grid-template-columns:1fr}.hdl-btn{width:100%;justify-content:center}
-}
+.mobile-bar{display:none;position:fixed;left:0;right:0;bottom:0;background:var(--bgc);border-top:2px solid var(--bd);z-index:250;padding:6px 4px}
+.mobile-bar a{flex:1;text-align:center;font-size:.72rem;color:var(--txt);text-decoration:none;font-weight:700;padding:6px 2px}
+@media(max-width:768px){.hd{flex-direction:column;text-align:center;position:static}.helper-features{grid-template-columns:1fr}.hdl-btn{width:100%;justify-content:center}body{padding-bottom:64px}.mobile-bar{display:flex}.top-btn{bottom:70px}}
 </style>
 </head>
 <body>
 <div class="c">
-
 <div class="announce-bar" id="updateBanner">
   <i class="fas fa-bullhorn"></i>
   <span id="announceText">桌面端 v1.0.20 · 安卓端 android-v1.0.1 已发布！</span>
@@ -115,72 +98,78 @@ body{
 </div>
 
 <header class="hd">
-  <div class="lg">Moon<span>Bazaar</span></div>
+  <div class="lg" title="MoonBazaar">Moon<span>Bazaar</span></div>
   <div class="nav">
-    <a href="#sites">🧭 其他问卷站</a>
-    <a href="casino.html">🎰 游戏大厅</a>
+    <a href="#wizard">🧭 选版本</a>
+    <a href="#compare">⚖️ 功能对比</a>
+    <a href="#sites">🌐 其他问卷站</a>
     <a href="#helper">💻 桌面端</a>
     <a href="#android">📱 安卓版</a>
-    <a href="#partner">🤝 合作伙伴</a>
+    <a href="fun.html" class="nav-fun">🎮 娱乐互动</a>
+    <a href="casino.html">🎰 游戏大厅</a>
     <a href="https://pan.moonbazaar.de5.net/market" target="_blank" rel="noopener" class="nav-pan">📦 网盘</a>
     <a href="https://ifdian.net/a/helper" target="_blank" rel="noopener" class="nav-pan">❤️ 赞助</a>
-    <a href="https://github.com/wts114514/moonbazaar-auto/releases" target="_blank" rel="noopener" class="nav-download">📥 下载中心</a>
-    <button class="btn-t" id="themeBtn" title="切换主题">🌙</button>
+    <button class="btn-t" id="themeBtn" type="button">🌙</button>
   </div>
 </header>
 
 <section class="card">
   <h2 class="ct"><i class="fas fa-rocket" style="color:var(--acc)"></i> 欢迎来到 MoonBazaar</h2>
-  <p style="font-size:1.08rem;line-height:1.7;color:var(--txt);font-weight:600">
-    MoonBazaar 是一个<strong>积分任务平台</strong>，通过完成问卷、试玩应用等任务赚取 <strong>Gascoin</strong> 积分，可兑换礼品卡、游戏物品、Steam 余额、现金等丰富奖励。
-  </p>
+  <p style="font-size:1.08rem;line-height:1.7;color:var(--txt);font-weight:600">MoonBazaar 是一个<strong>积分任务平台</strong>，通过完成问卷、试玩应用等任务赚取 <strong>Gascoin</strong> 积分，可兑换礼品卡、游戏物品、Steam 余额、现金等丰富奖励。</p>
   <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">
-    <span style="background:var(--txt);color:var(--bgc);padding:.25rem .9rem;font-family:'Orbitron';font-weight:700;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000;border-radius:3px">🏆 周榜奖励 200 GC</span>
-    <span style="background:var(--txt);color:var(--bgc);padding:.25rem .9rem;font-family:'Orbitron';font-weight:700;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000;border-radius:3px">💻 桌面端 v1.0.20</span>
-    <span style="background:var(--txt);color:var(--bgc);padding:.25rem .9rem;font-family:'Orbitron';font-weight:700;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000;border-radius:3px">📱 安卓端 android-v1.0.1</span>
+    <span style="background:var(--txt);color:var(--bgc);padding:.25rem .9rem;font-family:'Orbitron',monospace;font-weight:700;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000;border-radius:3px">🏆 周榜奖励 200 GC</span>
+    <span style="background:var(--txt);color:var(--bgc);padding:.25rem .9rem;font-family:'Orbitron',monospace;font-weight:700;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000;border-radius:3px">💻 桌面端 v1.0.20</span>
+    <span style="background:var(--txt);color:var(--bgc);padding:.25rem .9rem;font-family:'Orbitron',monospace;font-weight:700;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000;border-radius:3px">📱 安卓端 android-v1.0.1</span>
+    <a href="fun.html" style="background:linear-gradient(135deg,var(--orange),var(--gold));color:#fff;padding:.25rem .9rem;font-family:'Orbitron',monospace;font-weight:700;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000;border-radius:3px;text-decoration:none">🎮 去娱乐页</a>
+  </div>
+</section>
+
+<section class="card" id="wizard">
+  <h2 class="ct"><i class="fas fa-compass" style="color:var(--acc)"></i> 我该用哪个版本？</h2>
+  <div class="wizard-row"><label for="wDevice">主要设备</label>
+    <select id="wDevice" class="input-box"><option value="win">Windows 电脑</option><option value="android">Android 手机</option><option value="script">浏览器（不装软件）</option></select>
+  </div>
+  <div class="wizard-row"><label for="wPortable">是否希望免安装</label>
+    <select id="wPortable" class="input-box"><option value="no">否，常规安装版</option><option value="yes">是，便携版</option></select>
+  </div>
+  <div class="wizard-row"><label for="wAi">是否需要 AI/模板</label>
+    <select id="wAi" class="input-box"><option value="yes">需要</option><option value="no">不需要，手动答题</option></select>
+  </div>
+  <div class="wizard-result" id="wizardResult"></div>
+</section>
+
+<section class="card" id="compare">
+  <h2 class="ct"><i class="fas fa-balance-scale" style="color:var(--purple)"></i> 功能对比</h2>
+  <div style="overflow-x:auto">
+    <table class="compare-table">
+      <thead><tr><th>功能</th><th>桌面端 v1.0.20</th><th>Android v1.0.1</th><th>泓祈脚本</th></tr></thead>
+      <tbody>
+        <tr><td>AI 答题 / 翻译</td><td>✅ 15 家 AI + 免费接口</td><td>✅ 云端 + 自备 Key</td><td>✅ 多接口</td></tr>
+        <tr><td>答案模板 / 人设</td><td>✅ 多行模板 + 三人设</td><td>✅</td><td>✅ 提示词人设</td></tr>
+        <tr><td>被踢/答案共享</td><td>✅</td><td>✅</td><td>—</td></tr>
+        <tr><td>网页工具箱</td><td>✅ 缩放/暗色/元素检查等</td><td>✅ 移动端精简</td><td>✅ 工具箱</td></tr>
+        <tr><td>邮件助手</td><td>✅ IMAP/POP3/Exchange</td><td>✅</td><td>—</td></tr>
+        <tr><td>多标签 / 分屏</td><td>✅</td><td>多页面切换</td><td>—</td></tr>
+        <tr><td>安装方式</td><td>安装版 / 便携版</td><td>APK 安装</td><td>油猴脚本</td></tr>
+        <tr><td>自动更新</td><td>✅ 网盘直链优先</td><td>手动/应用内检查</td><td>手动更新</td></tr>
+        <tr><td>体积</td><td>约 80 MB / 73 MB</td><td>约 10.5 MB</td><td>单文件</td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
 
 <section class="card" id="sites">
   <h2 class="ct"><i class="fas fa-globe" style="color:var(--green)"></i> 其他问卷网站推荐</h2>
-  <p style="font-weight:600;color:var(--txt);margin-bottom:1rem">除 MoonBazaar 外，也可以试试这些问卷/任务平台：</p>
   <div class="helper-features" style="margin-top:0">
-    <div class="hf">
-      <span class="hf-icon">📊</span>
-      <div class="hf-title">RewardsOS</div>
-      <div class="hf-desc">国内问卷积分站，支持多类任务与提现，邀请码注册有额外奖励。</div>
-      <div style="margin-top:.9rem">
-        <a class="hdl-btn third" href="https://rewardsos.top/auth?invite=0B9D2CD2C8" target="_blank" rel="noopener">进入 RewardsOS</a>
-      </div>
-    </div>
-    <div class="hf">
-      <span class="hf-icon">📝</span>
-      <div class="hf-title">jiajunba</div>
-      <div class="hf-desc">中文问卷/任务平台，注册简单，适合日常补充做任务。</div>
-      <div style="margin-top:.9rem">
-        <a class="hdl-btn third" href="https://jiajunba.com/?ref=1609" target="_blank" rel="noopener">进入 jiajunba</a>
-      </div>
-    </div>
-    <div class="hf">
-      <span class="hf-icon">🎰</span>
-      <div class="hf-title">MoonBazaar 游戏大厅</div>
-      <div class="hf-desc">单人命运转盘（赢率递减/重置）+ 35/36 多人即时幸运房间（180 GC 随机分配 36 人）。</div>
-      <div style="margin-top:.9rem">
-        <a class="hdl-btn orange" href="casino.html">进入游戏大厅</a>
-      </div>
-    </div>
+    <div class="hf"><span class="hf-icon">📊</span><div class="hf-title">RewardsOS</div><div class="hf-desc">国内问卷积分站，支持多类任务与提现，邀请码注册有额外奖励。</div><div style="margin-top:.9rem"><a class="hdl-btn third" href="https://rewardsos.top/auth?invite=0B9D2CD2C8" target="_blank" rel="noopener">进入 RewardsOS</a></div></div>
+    <div class="hf"><span class="hf-icon">📝</span><div class="hf-title">jiajunba</div><div class="hf-desc">中文问卷/任务平台，注册简单，适合日常补充做任务。</div><div style="margin-top:.9rem"><a class="hdl-btn third" href="https://jiajunba.com/?ref=1609" target="_blank" rel="noopener">进入 jiajunba</a></div></div>
+    <div class="hf"><span class="hf-icon">🎰</span><div class="hf-title">MoonBazaar 游戏大厅</div><div class="hf-desc">单人命运转盘 + 35/36 多人即时幸运房间（纯前端模拟）。</div><div style="margin-top:.9rem"><a class="hdl-btn orange" href="casino.html">进入游戏大厅</a></div></div>
   </div>
 </section>
 
 <section class="card helper-card" id="helper">
-  <h2 class="ct">
-    <i class="fas fa-magic" style="color:var(--purple)"></i>
-    MoonBazaar Helper 桌面助手
-    <span class="helper-badge" id="helperVersion">v1.0.20</span>
-  </h2>
-  <p class="helper-sub">
-    🎯 Electron 桌面客户端：多标签浏览器 + AI 答题 + 答案模板 + 被踢共享 + 邮件助手，让问卷效率翻倍。
-  </p>
+  <h2 class="ct"><i class="fas fa-magic" style="color:var(--purple)"></i> MoonBazaar Helper 桌面助手 <span class="helper-badge" id="helperVersion">v1.0.20</span></h2>
+  <p class="helper-sub">🎯 Electron 桌面客户端：多标签浏览器 + AI 答题 + 答案模板 + 被踢共享 + 邮件助手，让问卷效率翻倍。</p>
   <div class="helper-features">
     <div class="hf"><span class="hf-icon">🤖</span><div class="hf-title">AI 智能答题</div><div class="hf-desc">支持 15 家 AI 与 5 个免 Key 接口，选区缓存，弹窗可拖动，答案可插入/自动匹配。</div></div>
     <div class="hf"><span class="hf-icon">🧰</span><div class="hf-title">网页工具箱</div><div class="hf-desc">页面缩放、暗色模式、系统字体、清遮罩、元素检查、复制文本、HTML 预览、题目提取与选项匹配。</div></div>
@@ -190,26 +179,17 @@ body{
     <div class="hf"><span class="hf-icon">🔐</span><div class="hf-title">防篡改与便携版</div><div class="hf-desc">完整性基线校验非阻塞告警；安装版与便携版 data 隔离，支持侧边栏折叠和自由悬浮工具栏。</div></div>
   </div>
   <div class="helper-download">
-    <a href="https://github.com/wts114514/moonbazaar-auto/releases/latest" target="_blank" rel="noopener" class="hdl-btn">📥 下载桌面安装版</a>
-    <a href="https://pan.moonbazaar.de5.net/market" target="_blank" rel="noopener" class="hdl-btn third">☁️ 国内镜像（网盘）</a>
+    <a class="hdl-btn dl-btn" href="https://github.com/wts114514/moonbazaar-auto/releases/download/v1.0.20/MoonBazaarHelper-Setup-1.0.20.exe" target="_blank" rel="noopener">📥 下载桌面安装版</a>
+    <a class="hdl-btn third dl-btn" href="https://pan.moonbazaar.de5.net/update/1.0.20/MoonBazaarHelper-Setup-1.0.20.exe" target="_blank" rel="noopener">☁️ 国内镜像直链</a>
+    <a class="hdl-btn secondary dl-btn" href="https://github.com/wts114514/moonbazaar-auto/releases/download/v1.0.20/MoonBazaarHelper-Portable-1.0.20.exe" target="_blank" rel="noopener">🧳 便携版</a>
     <a href="https://ifdian.net/a/helper" target="_blank" rel="noopener" class="hdl-btn secondary">❤️ 爱发电赞助</a>
   </div>
-  <div class="helper-meta">
-    <span>🖥️ Windows 10 / 11 (x64)</span>
-    <span>📦 安装版约 80 MB / 便携版约 73 MB</span>
-    <span>💰 免费每日 100 次 / PRO 每日 5000 次</span>
-  </div>
+  <div class="helper-meta"><span>🖥️ Windows 10 / 11 (x64)</span><span>📦 安装版约 80 MB / 便携版约 73 MB</span><span>💰 免费每日 100 次 / PRO 每日 5000 次</span></div>
 </section>
 
 <section class="card android-card" id="android">
-  <h2 class="ct">
-    <i class="fab fa-android" style="color:var(--green)"></i>
-    MoonBazaar Helper 安卓版
-    <span class="android-badge" id="androidVersion">android-v1.0.1</span>
-  </h2>
-  <p class="helper-sub">
-    📱 原生 Android 客户端：WebView 问卷注入 + AI 答题 + 翻译 + 模板/人设 + 多账号 + 站点数据 + 邮件助手，功能与桌面端尽量对齐。
-  </p>
+  <h2 class="ct"><i class="fab fa-android" style="color:var(--green)"></i> MoonBazaar Helper 安卓版 <span class="android-badge" id="androidVersion">android-v1.0.1</span></h2>
+  <p class="helper-sub">📱 原生 Android 客户端：WebView 问卷注入 + AI 答题 + 翻译 + 模板/人设 + 多账号 + 站点数据 + 邮件助手。</p>
   <div class="helper-features">
     <div class="hf"><span class="hf-icon">🤖</span><div class="hf-title">AI 答题与翻译</div><div class="hf-desc">右上角可拖动 AI 工具栏，支持选区文字 AI 帮我答、翻译、模板插入和选项自动勾选。</div></div>
     <div class="hf"><span class="hf-icon">🗂️</span><div class="hf-title">多账号与 Keystore</div><div class="hf-desc">账号隔离、自备 API Key 使用 Android Keystore 加密保存，重启仍可回读。</div></div>
@@ -219,129 +199,90 @@ body{
     <div class="hf"><span class="hf-icon">🛡️</span><div class="hf-title">正式签名与校验</div><div class="hf-desc">APK v3 签名，启动校验证书指纹与哈希；异常时仅提示限制高价值功能，不闪退。</div></div>
   </div>
   <div class="helper-download">
-    <a id="androidDownloadBtn"
-       href="https://github.com/wts114514/moonbazaar-auto/releases/download/android-v1.0.1/app-arm64-release.apk"
-       target="_blank" rel="noopener" class="hdl-btn third">
-      📥 下载 Android 正式版 APK（arm64）
-    </a>
-    <a href="https://github.com/wts114514/moonbazaar-auto/releases" target="_blank" rel="noopener" class="hdl-btn secondary">
-      📦 查看 Android 发布页
-    </a>
+    <a id="androidDownloadBtn" class="hdl-btn third dl-btn" href="https://github.com/wts114514/moonbazaar-auto/releases/download/android-v1.0.1/app-arm64-release.apk" target="_blank" rel="noopener">📥 下载 Android 正式版 APK（arm64）</a>
+    <a href="https://github.com/wts114514/moonbazaar-auto/releases" target="_blank" rel="noopener" class="hdl-btn secondary">📦 查看 Android 发布页</a>
   </div>
-  <div class="helper-meta">
-    <span>📱 Android arm64-v8a</span>
-    <span>📦 约 10.5 MB</span>
-    <span>🔐 正式签名，校验指纹</span>
-    <span>🧩 包名 com.moonbazaar.helper</span>
+  <div class="helper-meta"><span>📱 Android arm64-v8a</span><span>📦 约 10.5 MB</span><span>🔐 正式签名，校验指纹</span><span>🧩 包名 com.moonbazaar.helper</span></div>
+</section>
+
+<section class="card" id="hashcheck">
+  <h2 class="ct"><i class="fas fa-fingerprint" style="color:var(--acc)"></i> 下载包完整性校验（本地计算，不上传）</h2>
+  <div class="hash-list">
+    桌面安装版 v1.0.20：73756e409fd8b5ed6f7bdec6716911702ccb85e332745527fb6daf82f6df3757<br>
+    桌面便携版 v1.0.20：91ee4743c64857436a58932477df42d7639c46cf6ece0cd35f17d30c8adebb22<br>
+    Android release android-v1.0.1：6ecfb91bdd06ce7b6cfd7043422b6a4db38aaf2380fbbb71cebaa52e35a4707d
+  </div>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:.8rem">
+    <input type="file" id="hashFile" class="input-box">
+    <span id="hashResult" style="font-size:.85rem;font-weight:700;color:var(--txt)">尚未选择文件</span>
+  </div>
+</section>
+
+<section class="card" id="interactive">
+  <h2 class="ct"><i class="fas fa-tools" style="color:var(--orange)"></i> 实用小工具</h2>
+  <div class="tool-grid">
+    <div class="interact-panel">
+      <h4>📧 邮件模板生成器</h4>
+      <div style="display:grid;gap:.5rem">
+        <select id="mailScene" class="input-box"><option value="ban">账号封禁申诉</option><option value="withdraw">提现问题</option><option value="survey">问卷异常</option><option value="other">其他</option></select>
+        <input id="mailNick" class="input-box" placeholder="昵称（可选）">
+        <input id="mailId" class="input-box" placeholder="用户ID / 问卷编号（可选）">
+        <textarea id="mailExtra" class="input-box" rows="2" placeholder="补充说明（可选）"></textarea>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn-t" type="button" onclick="genMailTemplate()">生成模板</button><button class="btn-t" type="button" onclick="copyText(document.getElementById('mailOutput').innerText,'已复制邮件模板')">复制全部</button></div>
+      </div>
+      <pre id="mailOutput" style="margin-top:.6rem;white-space:pre-wrap;font-size:.8rem;background:var(--bg);border:1px solid var(--bd);padding:.6rem;border-radius:4px;min-height:80px;color:var(--txt);font-family:inherit"></pre>
+    </div>
+    <div class="interact-panel">
+      <h4>🔤 问卷英文术语卡（点击查看）</h4>
+      <div class="term-grid" id="termGrid"></div>
+    </div>
   </div>
 </section>
 
 <section class="card" id="partner">
-  <h2 class="ct"><i class="fas fa-handshake" style="color:var(--gold)"></i> 合作伙伴 · 泓祈互动区</h2>
-  <p style="font-weight:600;color:var(--txt);margin-bottom:1rem">
-    泓祈 AI 问卷助手（油猴脚本）——轻量免安装方案，与 MoonBazaar Helper 共享云端 AI 接口与答题能力。
-  </p>
-  <div style="display:flex;gap:.8rem;flex-wrap:wrap;margin-bottom:1.2rem">
+  <h2 class="ct"><i class="fas fa-handshake" style="color:var(--gold)"></i> 合作伙伴 · 泓祈</h2>
+  <p style="font-weight:600;color:var(--txt);margin-bottom:1rem">泓祈 AI 问卷助手（油猴脚本）——轻量免安装方案，与 MoonBazaar Helper 共享云端 AI 接口与答题能力。</p>
+  <div style="display:flex;gap:.8rem;flex-wrap:wrap">
     <a href="https://hongqi.us.ci" target="_blank" rel="noopener" class="hdl-btn secondary">🌐 访问泓祈主页 hongqi.us.ci</a>
-    <button class="hdl-btn secondary" onclick="copyText('https://hongqi.us.ci','已复制泓祈主页链接')">📋 复制泓祈链接</button>
-    <button class="hdl-btn secondary" onclick="copyText('https://github.com/wts114514/moonbazaar-auto','已复制 Helper 仓库地址')">🐙 复制 Helper 仓库</button>
-  </div>
-
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;">
-    <div class="interact-panel">
-      <h4>🎲 问卷随机人设生成器（真随机）</h4>
-      <div id="personaBox" style="font-size:.88rem;line-height:1.75;color:var(--txt);margin-bottom:.8rem;white-space:pre-line;"></div>
-      <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-        <button class="btn-t" onclick="genPersona()">换一个人设</button>
-        <button class="btn-t" onclick="copyText(document.getElementById('personaBox').innerText,'已复制人设')">复制人设</button>
-      </div>
-    </div>
-    <div class="interact-panel">
-      <h4>🍀 今日问卷运势 / 幸运签</h4>
-      <div id="fortuneBox" style="font-size:.88rem;color:var(--txt);line-height:1.75;min-height:96px;margin-bottom:.8rem;"></div>
-      <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-        <button class="btn-t" onclick="drawFortune()">抽一签</button>
-        <button class="btn-t" onclick="copyText(document.getElementById('fortuneBox').innerText,'已复制运势')">复制运势</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="interact-panel" style="margin-top:1rem;">
-    <h4>💬 互动留言板（本地演示）</h4>
-    <div id="guestbook" style="min-height:64px;max-height:180px;overflow-y:auto;margin-bottom:.8rem;font-size:.88rem;color:var(--txt2);"></div>
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
-      <input id="guestName" class="input-box" placeholder="昵称" style="flex:0 0 96px;">
-      <input id="guestMsg" class="input-box" placeholder="留下你的邀请码 / 留言..." style="flex:1;min-width:180px;">
-      <button class="btn-t" onclick="addGuestMsg()">发送留言</button>
-    </div>
+    <button class="hdl-btn secondary" type="button" onclick="copyText('https://hongqi.us.ci','已复制泓祈主页链接')">📋 复制泓祈链接</button>
+    <button class="hdl-btn secondary" type="button" onclick="copyText('https://github.com/wts114514/moonbazaar-auto','已复制 Helper 仓库地址')">🐙 复制 Helper 仓库</button>
+    <a href="fun.html" class="hdl-btn orange">🎲 随机人设 / 运势 / 小测试去娱乐页</a>
   </div>
 </section>
 
-<section class="card">
+<section class="card" id="faq">
   <h2 class="ct"><i class="fas fa-question-circle" style="color:var(--acc)"></i> 常见问题</h2>
-  <div class="faq-list">
-    <details class="faq-item">
-      <summary>卡密怎么激活？</summary>
-      <p>打开软件 → 侧边栏“激活 PRO” → 输入卡密 → 点激活即可。支持向上升级，不支持降级；每张卡密最多绑定 2 台设备。</p>
-    </details>
-    <details class="faq-item">
-      <summary>AI 答题收费吗？</summary>
-      <p>内置云端 AI 免费用户每天 100 次，PRO 用户每天 5000 次；也可以自备 API Key 无限使用，或切换到多个免 Key 免费接口。</p>
-    </details>
-    <details class="faq-item">
-      <summary>支持哪些系统？有安卓版和便携版吗？</summary>
-      <p>桌面端支持 Windows 10 / 11 (x64)，提供安装版与便携版（数据隔离在 data/）；安卓版提供 arm64 正式签名 APK。</p>
-    </details>
-    <details class="faq-item">
-      <summary>数据会上传服务器吗？</summary>
-      <p>问卷答案、被踢记录等为可选共享上传。AI Key、人设、IMAP/POP3/Exchange 邮箱凭据全部本地加密存储，不上传服务器。</p>
-    </details>
-    <details class="faq-item">
-      <summary>如何下载或自动更新？</summary>
-      <p>桌面端自动更新优先走国内网盘直链，失败时提供网盘直链 / GitHub 备用 / 重试；安卓端通过本页或 GitHub Releases 下载正式 APK。</p>
-    </details>
-    <details class="faq-item">
-      <summary>后台邮件回复是怎么工作的？</summary>
-      <p>外部发信到 admin@moonbazaar.de5.net 后由 Worker 存入 R2，可在后台查看并回复；回复发信走 Brevo，并支持直接写新邮件发送与拉黑发件人。</p>
-    </details>
+  <input id="faqSearch" class="input-box" placeholder="搜索关键词：卡密 / 更新 / 邮件 / 安卓..." style="width:100%;margin-bottom:.8rem">
+  <div class="faq-list" id="faqList">
+    <details class="faq-item"><summary>卡密怎么激活？</summary><p>打开软件 → 侧边栏“激活 PRO” → 输入卡密 → 点激活即可。支持向上升级，不支持降级；每张卡密最多绑定 2 台设备。</p></details>
+    <details class="faq-item"><summary>AI 答题收费吗？</summary><p>内置云端 AI 免费用户每天 100 次，PRO 用户每天 5000 次；也可以自备 API Key 无限使用，或切换到多个免 Key 免费接口。</p></details>
+    <details class="faq-item"><summary>支持哪些系统？有安卓版和便携版吗？</summary><p>桌面端支持 Windows 10 / 11 (x64)，提供安装版与便携版（数据隔离在 data/）；安卓版提供 arm64 正式签名 APK。</p></details>
+    <details class="faq-item"><summary>数据会上传服务器吗？</summary><p>问卷答案、被踢记录等为可选共享上传。AI Key、人设、IMAP/POP3/Exchange 邮箱凭据全部本地加密存储，不上传服务器。</p></details>
+    <details class="faq-item"><summary>如何下载或自动更新？</summary><p>桌面端自动更新优先走国内网盘直链，失败时提供网盘直链 / GitHub 备用 / 重试；安卓端通过本页或 GitHub Releases 下载正式 APK。</p></details>
+    <details class="faq-item"><summary>后台邮件回复是怎么工作的？</summary><p>外部发信到 admin@moonbazaar.de5.net 后由 Worker 存入 R2，可在后台查看并回复；回复发信走 Brevo，并支持直接写新邮件发送与拉黑发件人。</p></details>
   </div>
+  <div id="faqNoResult" style="display:none;color:#888;font-size:.86rem;margin-top:.5rem">没有找到匹配的问题</div>
 </section>
 
 <section class="card" id="changelog">
   <h2 class="ct"><i class="fas fa-history" style="color:var(--acc)"></i> 更新日志</h2>
   <div id="changelogList" style="font-weight:600;color:var(--txt2);line-height:1.8;">
-    <div style="border-bottom:1px dashed var(--bd);padding-bottom:.8rem;margin-bottom:.8rem">
-      <div style="font-family:'Orbitron';color:var(--txt);font-size:1.05rem">android-v1.0.1 <span style="font-size:.8rem;font-weight:400;color:var(--txt2);margin-left:8px">2026-12-26</span></div>
-      <div style="margin-top:.4rem">安卓端正式签名 APK 发布：包名 com.moonbazaar.helper，UI 与桌面端对齐；右上角可拖动 AI 工具栏、选区缓存、AI/翻译/模板、自动勾选与插入、多账号、Keystore、站点数据、邮件助手、防篡改校验。</div>
-    </div>
-    <div style="border-bottom:1px dashed var(--bd);padding-bottom:.8rem;margin-bottom:.8rem">
-      <div style="font-family:'Orbitron';color:var(--txt);font-size:1.05rem">v1.0.20 <span style="font-size:.8rem;font-weight:400;color:var(--txt2);margin-left:8px">2026-12-26</span></div>
-      <div style="margin-top:.4rem">修复选区 AI/翻译失效；修复网页工具箱不生效；模板不再显示“未知”并即时刷新；新旧工具栏切换立即生效并持久化；云端支持 Android 使用统计与后台直接发邮件。</div>
-    </div>
-    <div style="border-bottom:1px dashed var(--bd);padding-bottom:.8rem;margin-bottom:.8rem">
-      <div style="font-family:'Orbitron';color:var(--txt);font-size:1.05rem">v1.0.19 <span style="font-size:.8rem;font-weight:400;color:var(--txt2);margin-left:8px">2026-12-25</span></div>
-      <div style="margin-top:.4rem">新增多账号隔离、封禁提示、站点数据面板、游戏安全停止与日志；加强混淆/完整性校验与反破解，新增安卓版基础工程。</div>
-    </div>
-    <div>
-      <div style="font-family:'Orbitron';color:var(--txt);font-size:1.05rem">v1.0.18 <span style="font-size:.8rem;font-weight:400;color:var(--txt2);margin-left:8px">2026-12-26</span></div>
-      <div style="margin-top:.4rem">修复 electron-store 缺失启动崩溃；修复图标条纹；优化后台邮件列表 Failed to fetch（CORS/分页/错误分类）。</div>
-    </div>
+    <div style="border-bottom:1px dashed var(--bd);padding-bottom:.8rem;margin-bottom:.8rem"><div style="font-family:'Orbitron',monospace;color:var(--txt)">android-v1.0.1</div><div>安卓端正式签名 APK：包名 com.moonbazaar.helper，UI 与桌面端对齐；可拖动 AI 工具栏、选区缓存、AI/翻译/模板、多账号、Keystore、站点数据、邮件助手、防篡改校验。</div></div>
+    <div style="border-bottom:1px dashed var(--bd);padding-bottom:.8rem;margin-bottom:.8rem"><div style="font-family:'Orbitron',monospace;color:var(--txt)">v1.0.20</div><div>修复选区 AI/翻译失效；修复网页工具箱不生效；模板不再显示“未知”并即时刷新；新旧工具栏切换立即生效并持久化；云端支持 Android 统计与后台直接发邮件。</div></div>
+    <div style="border-bottom:1px dashed var(--bd);padding-bottom:.8rem;margin-bottom:.8rem"><div style="font-family:'Orbitron',monospace;color:var(--txt)">v1.0.19</div><div>多账号隔离、封禁提示、站点数据面板、游戏安全停止与日志；加强混淆/完整性校验与反破解。</div></div>
+    <div><div style="font-family:'Orbitron',monospace;color:var(--txt)">v1.0.18</div><div>修复 electron-store 缺失启动崩溃；修复图标条纹；优化后台邮件 Failed to fetch。</div></div>
   </div>
 </section>
 
 <section class="card special">
   <h2 class="ct"><i class="fas fa-shield-alt" style="color:var(--orange)"></i> 安全提示</h2>
-  <p style="font-weight:600;color:var(--txt);font-size:.95rem">
-    请认准官方域名：<code>moonbazaar.de5.net</code>。谨防假冒钓鱼网站，不要在其他网站输入账号密码或卡密。
-  </p>
+  <p style="font-weight:600;color:var(--txt);font-size:.95rem">请认准官方域名：<code>moonbazaar.de5.net</code>。谨防假冒钓鱼网站，不要在其他网站输入账号密码或卡密。</p>
 </section>
 
-<section class="card chat-card">
+<section class="card chat-card" id="chat">
   <h2 class="ct"><i class="fas fa-comments" style="color:var(--acc)"></i> 加入我们的聊天室</h2>
   <p style="font-weight:600;color:var(--txt);font-size:1.05rem">与其他用户交流经验、分享技巧、获取最新活动信息</p>
-  <p style="margin-top:1rem">
-    <a href="https://organizations.minnit.chat/239768801276001/c//Main?mobile&popout" target="_blank" rel="noopener" class="hdl-btn">进入聊天室</a>
-  </p>
+  <p style="margin-top:1rem"><a href="https://organizations.minnit.chat/239768801276001/c//Main?mobile&popout" target="_blank" rel="noopener" class="hdl-btn">进入聊天室</a></p>
 </section>
 
 <section class="card">
@@ -360,140 +301,20 @@ body{
 
 <footer class="ft">
   <p><i class="fas fa-moon"></i> MoonBazaar · 硬核任务平台</p>
-  <p style="font-size:.85rem;margin-top:.5rem">桌面端 v1.0.20 · 安卓端 android-v1.0.1</p>
-  <p style="margin-top:.5rem">
-    <a href="mailto:admin@moonbazaar.de5.net">admin@moonbazaar.de5.net</a> ·
-    <a href="https://pan.moonbazaar.de5.net/market" target="_blank" rel="noopener">📦 网盘</a> ·
-    <a href="https://ifdian.net/a/helper" target="_blank" rel="noopener">❤️ 爱发电</a> ·
-    <a href="https://hongqi.us.ci" target="_blank" rel="noopener">🤝 泓祈</a>
-  </p>
+  <p style="font-size:.85rem;margin-top:.5rem">桌面端 v1.0.20 · 安卓端 android-v1.0.1 · <a href="fun.html">娱乐互动页</a></p>
+  <p style="margin-top:.5rem"><a href="mailto:admin@moonbazaar.de5.net">admin@moonbazaar.de5.net</a> · <a href="https://pan.moonbazaar.de5.net/market" target="_blank" rel="noopener">📦 网盘</a> · <a href="https://ifdian.net/a/helper" target="_blank" rel="noopener">❤️ 爱发电</a> · <a href="https://hongqi.us.ci" target="_blank" rel="noopener">🤝 泓祈</a></p>
 </footer>
 </div>
 
-<button class="top-btn" id="topBtn" title="回到顶部"><i class="fas fa-arrow-up"></i></button>
+<button class="top-btn" id="topBtn" title="回到顶部" type="button"><i class="fas fa-arrow-up"></i></button>
+<div id="mirrorTip"><strong>下载较慢？</strong> 国内建议使用 <a href="https://pan.moonbazaar.de5.net/market" target="_blank" rel="noopener">网盘镜像</a>。<button class="btn-t" type="button" onclick="document.getElementById('mirrorTip').classList.remove('show')">关闭</button></div>
+<div id="toast"></div>
+<nav class="mobile-bar">
+  <a href="#helper">💻 桌面</a><a href="#android">📱 安卓</a><a href="fun.html">🎮 娱乐</a><a href="casino.html">🎰 游戏</a><a href="#chat">💬 聊天</a><a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">⬆️ 顶部</a>
+</nav>
 
 <script>
-function escapeHtml(s){
-  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-function randInt(min, max){
-  const range = max - min + 1, buf = new Uint32Array(1);
-  const limit = Math.floor(4294967296 / range) * range;
-  let x; do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= limit);
-  return min + (x % range);
-}
-function randFloat(){ const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] / 4294967296; }
-function pick(a){ return a[randInt(0, a.length - 1)]; }
-function pickMany(a, n){ const c = a.slice(); for(let i=c.length-1;i>0;i--){const j=randInt(0,i);[c[i],c[j]]=[c[j],c[i]];} return c.slice(0, Math.min(n,c.length)); }
-function copyText(t,msg){
-  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(()=>alert(msg||'已复制')).catch(()=>fb(t,msg)); }
-  else fb(t,msg);
-}
-function fb(t,msg){
-  const ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0';
-  document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); alert(msg||'已复制');}catch(e){alert('复制失败');}
-  document.body.removeChild(ta);
-}
-
-const tb = document.getElementById('themeBtn');
-let th = localStorage.getItem('moonTheme') || 'light';
-function setTheme(t){ document.documentElement.setAttribute('data-theme', t); tb.textContent = t==='dark'?'☀️':'🌙'; localStorage.setItem('moonTheme', t); th=t; }
-setTheme(th); tb.onclick = () => setTheme(th==='light'?'dark':'light');
-
-async function checkVersions(){
-  const fallbackDesktop = '1.0.20';
-  const fallbackAndroid = 'android-v1.0.1';
-  let desktop = fallbackDesktop;
-  let androidTag = fallbackAndroid;
-  try{
-    const r = await fetch('https://api.github.com/repos/wts114514/moonbazaar-auto/releases?per_page=20', {cache:'no-store'});
-    if(r.ok){
-      const list = await r.json();
-      const d = list.find(x => /^v\d+\.\d+\.\d+$/.test(x.tag_name || ''));
-      const a = list.find(x => /^android-v/i.test(x.tag_name || ''));
-      if(d) desktop = d.tag_name.replace(/^v/, '');
-      if(a) androidTag = a.tag_name;
-    }
-  }catch(e){}
-  document.getElementById('helperVersion').textContent = 'v' + desktop;
-  document.getElementById('androidVersion').textContent = androidTag;
-  const dl = document.getElementById('androidDownloadBtn');
-  if(dl) dl.href = `https://github.com/wts114514/moonbazaar-auto/releases/download/${androidTag}/app-arm64-release.apk`;
-  if(desktop !== fallbackDesktop || androidTag !== fallbackAndroid){
-    document.getElementById('announceText').textContent = `桌面端 v${desktop} · 安卓端 ${androidTag} 已发布！`;
-  }
-}
-checkVersions();
-
-const CITY_POOL = ['上海','北京','广州','深圳','杭州','成都','武汉','南京','西安','重庆','苏州','天津','长沙','郑州','青岛','宁波','东莞','佛山','合肥','福州','厦门','济南','大连','沈阳','昆明','南昌','贵阳','南宁','太原','石家庄','哈尔滨','长春','乌鲁木齐','兰州','海口','银川','西宁','呼和浩特','珠海','无锡'];
-const EDU_POOL = ['高中','中专','大专','本科','本科','本科','硕士','硕士','博士'];
-const JOB_POOL = ['软件工程师','前端开发','后端开发','测试工程师','产品经理','项目经理','UI设计师','数据分析师','算法工程师','运维工程师','新媒体运营','内容运营','电商运营','市场营销','销售经理','人力资源专员','财务专员','会计','审计师','银行柜员','中小学教师','大学讲师','翻译','外贸业务员','采购专员','护士','药剂师','摄影师','平面设计师','室内设计师','房产经纪人','咖啡师','厨师','导游','客服主管','自由职业者','自媒体创作者','视频剪辑师','电商店主'];
-const HOBBY_POOL = ['数码','游戏','摄影','旅行','咖啡','健身','跑步','游泳','羽毛球','篮球','足球','阅读','看电影','追剧','动漫','音乐','吉他','钢琴','绘画','烹饪','烘焙','养猫','养狗','园艺','露营','钓鱼','骑行','登山','滑雪','桌游','收藏','模型','汽车','穿搭','书法','编程','写作','历史','理财','茶道'];
-const BRAND_POOL = ['iPhone','安卓旗舰','MacBook','Windows 笔记本','iPad','Switch','PS5','Xbox','智能手表','无线耳机','机械键盘'];
-const DISTRICT_POOL = ['市区','高新区','开发区','老城区','新区','中心城区','郊区'];
-
-function generateRandomPersona(){
-  const gender = pick(['男','女']);
-  const age = randInt(18, 68);
-  const city = pick(CITY_POOL);
-  const district = pick(DISTRICT_POOL);
-  const edu = pick(EDU_POOL);
-  const job = pick(JOB_POOL);
-  const marriage = age < 23 ? pick(['未婚','恋爱中']) : pick(['未婚','未婚','已婚','已婚','离异']);
-  const children = ((marriage === '已婚' || marriage === '离异') && age >= 26) ? pick(['无子女','1个孩子','2个孩子']) : '无子女';
-  const base = 4000 + Math.max(0, (age - 18) * 160);
-  const cityFactor = ['上海','北京','深圳','广州','杭州'].includes(city) ? 1.8 : ['成都','武汉','南京','苏州','天津','西安','重庆','长沙'].includes(city) ? 1.3 : 1.0;
-  const jobFactor = /工程师|算法|产品|经理|设计|金融|律师|顾问/.test(job) ? 1.5 : 1.0;
-  const income = Math.max(2000, Math.round(base * cityFactor * jobFactor * (0.65 + randFloat() * 1.1) / 100) * 100);
-  const incomeText = income >= 10000 ? `月入约 ${(income / 10000).toFixed(1)} 万` : `月入约 ${income} 元`;
-  return [
-    `性别：${gender}`,`年龄：${age} 岁`,`居住：${city} · ${district}`,`学历：${edu}`,`职业：${job}`,
-    `婚姻/家庭：${marriage}，${children}`,`收入：${incomeText}`,
-    `常用设备：${pick(BRAND_POOL)}`,`兴趣爱好：${pickMany(HOBBY_POOL, randInt(3,5)).join('、')}`
-  ].join('\n');
-}
-function genPersona(){ document.getElementById('personaBox').innerText = generateRandomPersona(); }
-genPersona();
-
-const FORTUNE_LEVELS = [
-  {name:'大吉',color:'#16a34a',weight:12},{name:'中吉',color:'#22c55e',weight:18},{name:'小吉',color:'#65a30d',weight:22},
-  {name:'吉',color:'#0ea5e9',weight:20},{name:'末吉',color:'#f59e0b',weight:14},{name:'平',color:'#64748b',weight:10},{name:'小凶',color:'#dc2626',weight:4}
-];
-const GOOD_ACTIONS = ['先看被踢记录再开问卷','多选题用顿号整理好答案','先做短问卷热身','手动核对 AI 答案再提交','保持前后人设一致','适当切换备用 AI 接口','先完成高 GC 低风险任务','认真读题干再勾选','检查代理/VPN 提示','保存常用答案模板'];
-const BAD_ACTIONS = ['全选同一选项','连续秒点提交','忽略题目里的否定词','多开多个问卷乱跳','提交前不看确认页','频繁刷新问卷页面','同一人设前后矛盾','把 AI 输出原样粘贴不检查'];
-const COLORS = ['天蓝','薄荷绿','暖橙','樱花粉','雾霾蓝','香槟金','银灰','森林绿','酒红','丁香紫','柠檬黄'];
-const DIRECTIONS = ['正东','正西','正南','正北','东南','西南','东北','西北'];
-function weightedPick(list){ const total=list.reduce((s,i)=>s+i.weight,0); let r=randInt(1,total); for(const i of list){ if(r<=i.weight) return i; r-=i.weight; } return list[0]; }
-function drawFortune(){
-  const level=weightedPick(FORTUNE_LEVELS), score=randInt(58,99), luckyNum=randInt(0,99), luckyColor=pick(COLORS), luckyDir=pick(DIRECTIONS), luckyHour=randInt(7,23);
-  document.getElementById('fortuneBox').innerHTML = `
-    <div style="font-family:'Orbitron';font-size:1.05rem;color:${level.color};margin-bottom:4px">${level.name} · 问卷运势 ${score}%</div>
-    <div>幸运数字：<b>${luckyNum}</b> ｜ 幸运色：<b>${luckyColor}</b> ｜ 吉位：<b>${luckyDir}</b> ｜ 吉时：<b>${luckyHour}:00 前后</b></div>
-    <div>✅ 宜：${escapeHtml(pickMany(GOOD_ACTIONS,3).join('；'))}</div>
-    <div>🚫 忌：${escapeHtml(pickMany(BAD_ACTIONS,2).join('；'))}</div>
-  `;
-}
-drawFortune();
-
-function addGuestMsg(){
-  const name=document.getElementById('guestName').value.trim()||'匿名', msg=document.getElementById('guestMsg').value.trim();
-  if(!msg) return;
-  const list=JSON.parse(localStorage.getItem('mb_guestbook')||'[]');
-  list.unshift({name,msg,time:new Date().toLocaleString()});
-  localStorage.setItem('mb_guestbook',JSON.stringify(list.slice(0,50)));
-  document.getElementById('guestMsg').value=''; renderGuestbook();
-}
-function renderGuestbook(){
-  const list=JSON.parse(localStorage.getItem('mb_guestbook')||'[]');
-  document.getElementById('guestbook').innerHTML = list.length
-    ? list.map(i=>`<div style="padding:.35rem 0;border-bottom:1px solid var(--bd)"><strong>${escapeHtml(i.name)}</strong> <span style="font-size:.75rem;color:#888">${escapeHtml(i.time)}</span><br>${escapeHtml(i.msg)}</div>`).join('')
-    : '<div style="color:#888">暂无留言</div>';
-}
-renderGuestbook();
-
-const topBtn=document.getElementById('topBtn');
-window.addEventListener('scroll',()=>topBtn.classList.toggle('show',window.scrollY>300));
-topBtn.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
-</script>
-</body>
-</html>
+function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.__toastT);window.__toastT=setTimeout(()=>t.classList.remove('show'),2200);}
+function copyText(t,msg){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast(msg||'已复制')).catch(()=>fb(t,msg));}else fb(t,msg);}
+function fb(t,msg){const ta=document.createElement('textarea');ta.va
