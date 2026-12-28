@@ -96,7 +96,7 @@ jobs:
         run: |
           ./gradlew assembleArm64Release \
             -PsignMode=custom \
-            -PversionCode=102 \
+            -PversionCode=103 \
             -PintegrityCheck="$INTEGRITY_CHECK" \
             --no-configuration-cache --stacktrace
 
@@ -141,7 +141,7 @@ jobs:
             echo "::error::调试 APK 使用了 demo 证书"; exit 1
           fi
           {
-            echo "android_version=1.0.2"
+            echo "android_version=1.0.3"
             echo "package=com.moonbazaar.helper"
             echo "signing_cert_sha256=$CERT"
             echo "debug_cert_sha256=${DEBUG_CERT:-unknown}"

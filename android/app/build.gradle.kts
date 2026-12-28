@@ -9,8 +9,8 @@ plugins {
 // ============================================================
 // 打包参数（通过 -P 传入，缺省值见下）
 //   -PsignMode=custom|none         默认 none（正式发布必须 custom）
-//   -PversionCode=102              默认 102
-//   -PversionName=1.0.2            默认 1.0.2
+//   -PversionCode=103              默认 103
+//   -PversionName=1.0.2            默认 1.0.3
 // ============================================================
 val signMode: String = providers.gradleProperty("signMode").orNull ?: "none"
 val versionCodeArg: Int? = providers.gradleProperty("versionCode").orNull?.toIntOrNull()
@@ -40,8 +40,8 @@ android {
         applicationId = "com.moonbazaar.helper"
         minSdk = 29
         targetSdk = 37
-        versionCode = versionCodeArg ?: 102
-        versionName = versionNameArg ?: "1.0.2"
+        versionCode = versionCodeArg ?: 103
+        versionName = versionNameArg ?: "1.0.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

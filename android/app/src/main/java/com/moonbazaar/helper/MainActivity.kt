@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.browser.customtabs.CustomTabsIntent
 import com.moonbazaar.helper.bridge.MbApiDispatcher
+import com.moonbazaar.helper.bridge.MbHotUpdate
 import com.moonbazaar.helper.bridge.MbIntegrityState
 import com.moonbazaar.helper.bridge.MbShellBridge
 import com.moonbazaar.helper.bridge.MbTabManager
@@ -72,6 +73,11 @@ class MainActivity : ComponentActivity() {
         shell.tabs = MbTabManager(applicationContext, tabContainer, aiRepository, { integrityReport.ok }, shell)
         shell.configureShellWebView()
         shell.applyLayoutMode()
+
+        // 异步拉取云端 UI/插件/配置；失败静默回退内置资源，不触发完整性报警
+        MbHotUpdate.fetchAsync(applicationContext) { bundle ->
+            runCatching { shell.emit("ui-hot-update-ready", org.json.JSONObject(bundle).toString()) }
+        }
 
         AndroidHeartbeat.start(applicationContext) { api.deviceId() }
     }

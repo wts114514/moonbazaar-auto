@@ -88,6 +88,10 @@ class MbShellBridge(
         activity.runOnUiThread { uiWebView.evaluateJavascript("window.MBOpenAi && window.MBOpenAi()", null) }
     }
 
+    /** 已验签并缓存的云端 UI/配置包；断网或校验失败时返回 {}，使用内置默认资源。 */
+    @JavascriptInterface
+    fun getHotUiBundle(): String = JSONObject(MbHotUpdate.bundle()).toString()
+
     @SuppressLint("SetJavaScriptEnabled")
     fun configureShellWebView() {
         uiWebView.settings.javaScriptEnabled = true

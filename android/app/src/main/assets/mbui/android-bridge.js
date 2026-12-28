@@ -40,6 +40,7 @@
     let data = dataJson;
     try { data = JSON.parse(dataJson); } catch (e) {}
     (events[channel] || []).forEach(fn => { try { fn({}, data); } catch (e) {} });
+    window.dispatchEvent(new CustomEvent('AndroidBridgeEvent', { detail: { channel, data } }));
   };
   window.AndroidBridge.dispatchWebviewEvent = function (id, event, payloadJson) {
     const el = webviews[id];
@@ -87,7 +88,8 @@
     'cloud-config-status', 'in-app-notification', 'request-close-check', 'language-changed',
     'proxy-status', 'proxy-detected', 'integrity-status', 'game-state', 'game-log',
     'update-status', 'open-in-webview', 'theme-system-changed', 'cloud-announcement',
-    'cloud-feature-flags', 'cloud-sponsors', 'force-update', 'templates-updated', 'toolbar-style-changed'
+    'cloud-feature-flags', 'cloud-sponsors', 'force-update', 'templates-updated', 'toolbar-style-changed',
+    'ui-hot-update-ready', 'tab-registered'
   ];
   EVENTS.forEach(ch => { window.api['on' + ch.split('-').map(s => s[0].toUpperCase() + s.slice(1)).join('')] = (cb) => on(ch, cb); });
 

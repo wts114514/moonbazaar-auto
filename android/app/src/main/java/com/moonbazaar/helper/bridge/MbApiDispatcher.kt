@@ -152,7 +152,7 @@ class MbApiDispatcher(
             "terms-agreed" -> { cfg().edit().putBoolean("agreedToTerms", true).apply(); ok("success" to true) }
             "is-portable" -> ok("portable" to false)
             "get-system-theme" -> ok("dark" to ((context.resources.configuration.uiMode and 0x30) == 0x20))
-            "get-app-version" -> JSONObject.quote("1.0.2")
+            "get-app-version" -> JSONObject.quote("1.0.3")
             "get-min-version" -> JSONObject.quote("1.0.0")
             "get-language" -> JSONObject.quote(cfg().getString("language", "zh-CN") ?: "zh-CN")
             "set-language" -> { cfg().edit().putString("language", arg(args, 0, "zh-CN")).apply(); onEvent("language-changed", JSONObject.quote(arg(args, 0))); ok("success" to true) }

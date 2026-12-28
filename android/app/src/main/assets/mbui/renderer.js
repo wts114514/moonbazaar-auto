@@ -3984,3 +3984,20 @@ if (window.api?.onGameLog) window.api.onGameLog((line) => {
   } catch (e) { console.warn('[v1.0.19] 初始化异常:', e.message); }
   console.log('[v1.0.19] 多账号/站点面板/游戏安全/完整性 UI 自检完成');
 })();
+
+// 云端 UI/插件/配置热更新：仅应用已验签的公开 CSS/配置，失败时保持内置默认（无白屏、无完整性告警）
+if (window.api && typeof window.api.onUiHotUpdate === 'function') {
+  window.api.onUiHotUpdate((bundle) => {
+    if (!bundle || !bundle.files) return;
+    window.__mbCloudUi = bundle.files;
+    const css = bundle.files['edge-theme.css'];
+    if (typeof css === 'string' && css.length < 200000) {
+      let el = document.getElementById('mb-cloud-ui-theme');
+      if (!el) { el = document.createElement('style'); el.id = 'mb-cloud-ui-theme'; document.head.appendChild(el); }
+      el.textContent = css;
+    }
+    let ann = null;
+    try { ann = JSON.parse(bundle.files['announcement.json'] || 'null'); } catch (e) {}
+    window.__mbCloudAnnouncement = ann;
+  });
+}
