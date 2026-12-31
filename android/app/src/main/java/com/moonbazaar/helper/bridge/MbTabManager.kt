@@ -368,7 +368,7 @@ class MbTabManager(
         settings.builtInZoomControls = false
         CookieManager.getInstance().setAcceptCookie(true)
         settings.userAgentString = (userAgent.ifBlank { settings.userAgentString }) + UA_SUFFIX
-        addJavascriptInterface(AiJsBridge(this@MbTabManager.context, aiRepo, integrityAllowed), AiJsBridge.NAME)
+        addJavascriptInterface(AiJsBridge(this, aiRepo, integrityAllowed), AiJsBridge.NAME)
         addJavascriptInterface(MbTabBridge(shellBridge), "MbNative")
 
         // ---------- 第二步：绑定 Client / Listener（全部绑定完成前不触发 loadUrl） ----------
