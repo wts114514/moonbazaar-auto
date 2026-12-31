@@ -5,11 +5,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.security.KeyFactory
 import java.security.MessageDigest
-import java.security.Signature
-import java.security.spec.X509EncodedKeySpec
-import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -17,10 +13,12 @@ import java.util.concurrent.ConcurrentHashMap
  * 启动异步拉取清单 → ECDSA P-256 验签 → 逐文件 SHA-256 校验 → 缓存到应用私有目录。
  * 断网、验签失败、哈希不匹配、最低客户端版本不满足或回退开关关闭时静默返回空集合，
  * 使用内置默认 UI，不白屏、不崩溃，也不触发完整性报警。
+ *
+ * v1.0.5：验签统一走 [MbEcdsaVerifier]，兼容标准/URL-safe base64 与 DER/P1363 签名。
  */
 object MbHotUpdate {
     private const val MANIFEST_URL = "https://api.moonbazaar.de5.net/ui/android/manifest.json"
-    private const val CLIENT_VERSION = "1.0.4"
+    private const val CLIENT_VERSION = "1.0.5"
     private const val PUBLIC_KEY_SPKI =
         "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeUD5F2SsjZbEAeMOqOVQ40dpHAM+borrxVZ/OADm3ly93dvG7S72wUAC3YrxVmwDZixLZaV9pQa71UGVluuyPw=="
 
@@ -48,13 +46,8 @@ object MbHotUpdate {
         val sigB64 = wrapper.optString("signature", "")
         val rawB64 = wrapper.optString("signed_raw_b64", "")
         if (sigB64.isBlank() || rawB64.isBlank()) return emptyMap()
-        val signedRaw = Base64.getDecoder().decode(rawB64)
-        val publicKey = KeyFactory.getInstance("EC")
-            .generatePublic(X509EncodedKeySpec(Base64.getDecoder().decode(PUBLIC_KEY_SPKI)))
-        val verifier = Signature.getInstance("SHA256withECDSA")
-        verifier.initVerify(publicKey)
-        verifier.update(signedRaw)
-        if (!verifier.verify(Base64.getDecoder().decode(sigB64))) return emptyMap()
+        val signedRaw = MbEcdsaVerifier.decodeBase64Flexible(rawB64) ?: return emptyMap()
+        if (!MbEcdsaVerifier.verifyP256Sha256(PUBLIC_KEY_SPKI, signedRaw, sigB64)) return emptyMap()
 
         val manifest = JSONObject(String(signedRaw, Charsets.UTF_8))
         if (!manifest.optBoolean("fallback_enabled", false)) return emptyMap()

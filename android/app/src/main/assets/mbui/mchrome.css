@@ -1,6 +1,7 @@
 /* MoonBazaar Helper Android · 手机版 Chrome 风格外壳（手机竖屏 / 平板横屏共用，响应式切换） */
 html.mb-android {
-  --mc-top: 52px;
+  /* 顶栏总高 = 52px 内容高 + 刘海安全区（#mc-topbar 为 content-box），主体据此下移 */
+  --mc-top: calc(52px + env(safe-area-inset-top, 0px));
   --mc-rail-w: 196px;
   --mc-bg: var(--bg, #ffffff);
   --mc-surface: var(--surface, #ffffff);
@@ -13,16 +14,28 @@ html.mb-android {
 }
 html.mb-android, html.mb-android body { background: var(--mc-bg); color: var(--mc-text); }
 
-/* 主体避开顶部地址栏；平板左侧让出标签栏 */
-html.mb-android > div.flex {
+/* 主体避开顶部地址栏；平板左侧让出标签栏。
+   v1.0.5 修复：主体是 body 的直接子元素（body > div.flex），原 `html.mb-android > div.flex` 永远不匹配，
+   导致 fixed 顶栏遮挡页面顶部（站点数据页顶部被截断）且主体仍按 100vh-40px 计算、滚动异常。 */
+html.mb-android body > div.flex {
   height: calc(100% - var(--mc-top)) !important;
   margin-top: var(--mc-top) !important;
   width: 100% !important;
   background: var(--mc-bg);
+  overflow: hidden;
 }
-html.mb-android.mb-tablet > div.flex {
+html.mb-android body > div.flex > main { height: 100% !important; min-height: 0; }
+html.mb-android.mb-tablet body > div.flex {
   width: calc(100% - var(--mc-rail-w)) !important;
   margin-left: var(--mc-rail-w) !important;
+}
+/* 页面级滚动容器：顶部不再被顶栏遮挡，底部留出安全区，触摸纵向滚动 */
+html.mb-android main > section[id^="page-"] {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
 }
 html.mb-android #page-home > div:first-child { display: none !important; }
 html.mb-android #mc-tabbar-holder, html.mb-android #mc-nav-holder { display: none !important; }

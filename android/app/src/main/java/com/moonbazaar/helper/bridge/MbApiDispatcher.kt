@@ -21,10 +21,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-import java.security.KeyFactory
 import java.security.MessageDigest
-import java.security.Signature
-import java.security.spec.X509EncodedKeySpec
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -43,7 +40,7 @@ class MbApiDispatcher(
 ) {
     companion object {
         const val CLOUD_BASE = "https://api.moonbazaar.de5.net"
-        const val ANDROID_VERSION = "android-v1.0.4"
+        const val ANDROID_VERSION = "android-v1.0.5"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
         private const val MANIFEST_PUBLIC_KEY =
             "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeUD5F2SsjZbEAeMOqOVQ40dpHAM+borrxVZ/OADm3ly93dvG7S72wUAC3YrxVmwDZixLZaV9pQa71UGVluuyPw=="
@@ -85,20 +82,21 @@ class MbApiDispatcher(
     private fun sha256Hex(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-    /** 校验服务端清单 ECDSA P-256 签名（signed_raw_b64 为被签名原文）。 */
-    private fun verifyManifest(json: JSONObject): Boolean {
+    /**
+     * 校验服务端清单 ECDSA P-256 签名（signed_raw_b64 为被签名原文）。
+     * 统一走 [MbEcdsaVerifier]：兼容标准 / URL-safe(base64url) 有无填充、DER / P1363 签名、SPKI / raw 公钥。
+     * 空字符串表示通过，否则返回失败原因（用于错误提示，不泄露密钥材料）。
+     */
+    private fun manifestVerifyReason(json: JSONObject): String {
         val sigB64 = json.optString("signature", "")
         val rawB64 = json.optString("signed_raw_b64", "")
-        if (sigB64.isBlank() || rawB64.isBlank()) return false
-        return runCatching {
-            val pub = KeyFactory.getInstance("EC")
-                .generatePublic(X509EncodedKeySpec(Base64.decode(MANIFEST_PUBLIC_KEY, Base64.DEFAULT)))
-            val v = Signature.getInstance("SHA256withECDSA")
-            v.initVerify(pub)
-            v.update(Base64.decode(rawB64, Base64.DEFAULT))
-            v.verify(Base64.decode(sigB64, Base64.DEFAULT))
-        }.getOrDefault(false)
+        if (sigB64.isBlank() || rawB64.isBlank()) return "SIGNATURE_MISSING"
+        val raw = MbEcdsaVerifier.decodeBase64Flexible(rawB64) ?: return "SIGNED_RAW_MALFORMED"
+        val r = MbEcdsaVerifier.verifyDetail(MANIFEST_PUBLIC_KEY, raw, sigB64)
+        return if (r.ok) "" else r.reason
     }
+
+    private fun verifyManifest(json: JSONObject): Boolean = manifestVerifyReason(json).isEmpty()
 
     private fun proToken(): String {
         val p = proPrefs()
@@ -175,7 +173,11 @@ class MbApiDispatcher(
         val mRes = httpCall("GET", "/api/extensions/$id/manifest")
         if (mRes.code != 200) return ok("ok" to false, "code" to "EXT_MANIFEST_MISSING", "error" to "无法获取扩展清单（HTTP ${mRes.code}）")
         val manifest = parseObj(mRes.bytes)
-        if (!verifyManifest(manifest)) return ok("ok" to false, "code" to "EXT_SIGNATURE_INVALID", "error" to "扩展清单 ECDSA 验签失败")
+        val reason = manifestVerifyReason(manifest)
+        if (reason.isNotEmpty()) {
+            return ok("ok" to false, "code" to "EXT_SIGNATURE_INVALID", "reason" to reason,
+                "error" to "扩展清单 ECDSA 验签失败（$reason）")
+        }
         val expectedSha = manifest.optString("sha256").ifBlank { p.optString("sha256") }
         // 2) 下载扩展包（PRO 扩展由服务端强制校验 license）
         val dRes = httpCall(
@@ -210,6 +212,119 @@ class MbApiDispatcher(
         } catch (e: Exception) {
             ok("ok" to false, "code" to "EXT_INSTALL_FAILED", "error" to (e.message ?: "扩展安装失败"))
         }
+    }
+
+    // ---------------- 自备 API Key：15 家 OpenAI 兼容提供商（与桌面 v1.0.22 main.js 对齐） ----------------
+    private fun aiProviders(): JSONArray {
+        fun p(
+            id: String, name: String, baseUrl: String, defaultModel: String, models: List<String>,
+            keyUrl: String, region: String, free: Boolean, noAuth: Boolean = false, apiKey: String = ""
+        ): JSONObject {
+            val base = baseUrl.trimEnd('/')
+            val endpoint = if (base.endsWith("/chat/completions")) base else "$base/chat/completions"
+            return JSONObject().put("id", id).put("name", name).put("defaultModel", defaultModel)
+                .put("models", JSONArray(models)).put("keyUrl", keyUrl).put("region", region)
+                .put("free", free).put("noAuth", noAuth).put("apiKey", apiKey)
+                .put("endpoint", endpoint).put("baseUrl", base)
+        }
+        return JSONArray()
+            .put(p("zhipu", "智谱 GLM", "https://open.bigmodel.cn/api/paas/v4", "glm-4-flash", listOf("glm-4-flash", "glm-4-air", "glm-4-plus"), "https://open.bigmodel.cn/usercenter/apikeys", "cn", true))
+            .put(p("siliconflow", "硅基流动", "https://api.siliconflow.cn/v1", "Qwen/Qwen2.5-7B-Instruct", listOf("Qwen/Qwen2.5-7B-Instruct", "Qwen/Qwen2.5-14B-Instruct", "deepseek-ai/DeepSeek-V3"), "https://cloud.siliconflow.cn/account/ak", "cn", true))
+            .put(p("groq", "Groq（极速）", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile", listOf("llama-3.3-70b-versatile", "mixtral-8x7b-32768"), "https://console.groq.com/keys", "global", true))
+            .put(p("deepseek", "DeepSeek", "https://api.deepseek.com/v1", "deepseek-chat", listOf("deepseek-chat", "deepseek-reasoner"), "https://platform.deepseek.com/api_keys", "cn", false))
+            .put(p("qwen", "通义千问", "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-turbo", listOf("qwen-turbo", "qwen-plus", "qwen-max"), "https://dashscope.console.aliyun.com/apiKey", "cn", true))
+            .put(p("moonshot", "Kimi", "https://api.moonshot.cn/v1", "moonshot-v1-8k", listOf("moonshot-v1-8k", "moonshot-v1-32k"), "https://platform.moonshot.cn/console/api-keys", "cn", false))
+            .put(p("openai", "OpenAI", "https://api.openai.com/v1", "gpt-4o-mini", listOf("gpt-4o-mini", "gpt-4o"), "https://platform.openai.com/api-keys", "global", false))
+            .put(p("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "meta-llama/llama-3.1-8b-instruct:free", listOf("meta-llama/llama-3.1-8b-instruct:free", "google/gemini-flash-1.5"), "https://openrouter.ai/keys", "global", true))
+            .put(p("pollinations", "Pollinations（免 Key）", "https://text.pollinations.ai/v1", "openai/gpt-6-luna", listOf("openai/gpt-6-luna"), "", "global", true, noAuth = true))
+            .put(p("ollama", "Ollama（本地免 Key）", "http://localhost:11434/v1", "llama3.1", listOf("llama3.1", "qwen2.5:7b", "deepseek-r1"), "", "local", true, noAuth = true))
+            .put(p("keyapiaifree", "KeyAPIAIFree", "https://api.keyapiaifree.com/v1", "free-ai", listOf("free-ai"), "", "global", true, apiKey = "free"))
+            .put(p("apiaifree", "apiaifree", "https://api.apiaifree.com/v1", "free-ai", listOf("free-ai"), "", "global", true, apiKey = "free"))
+            .put(p("apillmfree", "apillmfree", "https://api.apillmfree.com/v1", "free-ai", listOf("free-ai"), "", "global", true, apiKey = "free"))
+            .put(p("keyaifreeapi", "KeyAIFreeAPI", "https://api.keyaifreeapi.com/v1", "free-ai", listOf("free-ai"), "", "global", true, apiKey = "free"))
+            .put(p("jarvisclaw", "JarvisClaw（免 Key）", "https://api.jarvisclaw.ai/v1", "auto/free", listOf("auto/free"), "", "global", true, noAuth = true))
+    }
+
+    private fun findProvider(id: String): JSONObject? {
+        val list = aiProviders()
+        for (i in 0 until list.length()) {
+            val o = list.optJSONObject(i) ?: continue
+            if (o.optString("id") == id) return o
+        }
+        return null
+    }
+
+    /** 自备 Key 直连测试：返回 {content} 或 {error}，与桌面 main.js test-ai-custom 语义一致。 */
+    private fun testCustomProvider(providerId: String, apiKeyIn: String, modelIn: String): String {
+        val prov = findProvider(providerId) ?: return ok("error" to "未知提供商：$providerId")
+        val noAuth = prov.optBoolean("noAuth", false)
+        val key = prov.optString("apiKey").ifBlank { apiKeyIn.trim() }
+        if (key.isBlank() && !noAuth) return ok("error" to "请输入 API Key")
+        val model = modelIn.ifBlank { prov.optString("defaultModel") }
+        val payload = JSONObject()
+            .put("model", model)
+            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "ping，请只回复 pong")))
+            .put("max_tokens", 16)
+            .put("temperature", 0)
+        val builder = Request.Builder().url(prov.optString("endpoint"))
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(JSON_MEDIA))
+        if (!noAuth) builder.header("Authorization", "Bearer $key")
+        return try {
+            http.newCall(builder.build()).execute().use { r ->
+                val text = r.body?.string().orEmpty()
+                if (!r.isSuccessful) {
+                    val parsed = runCatching { JSONObject(text) }.getOrNull()
+                    val msg = parsed?.optJSONObject("error")?.optString("message")?.takeIf { it.isNotBlank() }
+                        ?: parsed?.optString("error")?.takeIf { it.isNotBlank() } ?: ""
+                    ok("error" to ("HTTP ${r.code}" + if (msg.isNotEmpty()) "：$msg" else ""))
+                } else {
+                    val data = runCatching { JSONObject(text) }.getOrNull()
+                    val content = data?.optJSONArray("choices")?.optJSONObject(0)
+                        ?.optJSONObject("message")?.optString("content").orEmpty().trim()
+                    ok("content" to content, "model" to model, "provider" to providerId)
+                }
+            }
+        } catch (e: Exception) {
+            ok("error" to ("连接失败：" + (e.message ?: e.javaClass.simpleName)))
+        }
+    }
+
+    /** 自备 Key 直连作答（OpenAI 兼容 /chat/completions）；任意失败返回 null，由调用方回退云端代理。 */
+    private fun customAiAnswer(q: JSONObject): String? {
+        val providerId = q.optString("provider").ifBlank {
+            cfg().getString("aiProvider", "zhipu") ?: "zhipu"
+        }
+        val prov = findProvider(providerId) ?: return null
+        val noAuth = prov.optBoolean("noAuth", false)
+        val key = prov.optString("apiKey").ifBlank {
+            q.optString("apiKey").ifBlank { aiRepo.ownApiKey().orEmpty() }
+        }
+        if (key.isBlank() && !noAuth) return null
+        val model = q.optString("model").ifBlank { cfg().getString("aiModel", "") ?: "" }
+            .ifBlank { prov.optString("defaultModel") }
+        val prompt = q.optString("text").ifBlank { q.optString("prompt") }
+        if (prompt.isBlank()) return null
+        val system = q.optString("systemPrompt").ifBlank {
+            "你是问卷作答助手，请给出简洁、符合人设的单一答案，不要解释。"
+        }
+        val payload = JSONObject().put("model", model)
+            .put("messages", JSONArray()
+                .put(JSONObject().put("role", "system").put("content", system))
+                .put(JSONObject().put("role", "user").put("content", prompt)))
+            .put("temperature", 0.2)
+        val builder = Request.Builder().url(prov.optString("endpoint"))
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(JSON_MEDIA))
+        if (!noAuth) builder.header("Authorization", "Bearer $key")
+        return runCatching {
+            http.newCall(builder.build()).execute().use { r ->
+                if (!r.isSuccessful) return@use null
+                val data = JSONObject(r.body?.string().orEmpty())
+                data.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")
+                    ?.optString("content")?.trim()?.takeIf { it.isNotEmpty() }
+            }
+        }.getOrNull()
     }
 
     private fun proVerify(): String {
@@ -268,7 +383,9 @@ class MbApiDispatcher(
         put("toolbarStyle", "float")
         put("autoOpenTabs", false)
         put("notifyMode", "in-app")
-        put("aiProvider", "cloud")
+        put("aiMode", "builtin")
+        put("aiProvider", "zhipu")
+        put("aiModel", "glm-4-flash")
         put("persona", aiRepo.getPersona())
         put("templates", JSONArray(runCatching { JSONArray(aiRepo.getTemplates()).toString() }.getOrDefault("[]")))
         put("gcTarget", 0)
@@ -282,7 +399,9 @@ class MbApiDispatcher(
 
     fun getConfig(): JSONObject {
         val out = defaults()
-        cfg().all.forEach { (k, v) -> out.put(k, v) }
+        cfg().all.forEach { (k, v) -> if (k != "aiApiKey") out.put(k, v) }
+        // 自备 API Key 仅以 Keystore AES-GCM 密文落盘，读取时解密回填给设置页
+        out.put("aiApiKey", aiRepo.ownApiKey() ?: "")
         return out
     }
 
@@ -336,15 +455,28 @@ class MbApiDispatcher(
                 val key = arg(args, 0)
                 if (key.isBlank()) return@runCatching err("配置键不能为空")
                 val raw = runCatching { args.get(1) }.getOrDefault(JSONObject.NULL)
-                cfg().edit().putString(key, if (raw == JSONObject.NULL) "" else raw.toString()).apply()
+                val value = if (raw == JSONObject.NULL) "" else raw.toString()
+                if (key == "aiApiKey") {
+                    // Keystore 加密存储，明文不落盘
+                    aiRepo.setOwnApiKey(value)
+                    cfg().edit().remove("aiApiKey").apply()
+                    return@runCatching ok("success" to true)
+                }
+                cfg().edit().putString(key, value).apply()
                 if (key == "templates") onEvent("templates-updated", "{}")
-                if (key == "toolbarStyle") onEvent("toolbar-style-changed", JSONObject.quote(raw.toString()))
+                if (key == "toolbarStyle") onEvent("toolbar-style-changed", JSONObject.quote(value))
                 ok("success" to true)
             }
             "set-config-batch" -> {
                 val patch = argObj(args)
                 val e = cfg().edit()
-                patch.keys().forEach { k -> e.putString(k, patch.get(k).toString()) }
+                patch.keys().forEach { k ->
+                    val v = patch.get(k).toString()
+                    if (k == "aiApiKey") {
+                        aiRepo.setOwnApiKey(v)
+                        e.remove(k)
+                    } else e.putString(k, v)
+                }
                 e.apply()
                 if (patch.has("toolbarStyle")) onEvent("toolbar-style-changed", JSONObject.quote(patch.getString("toolbarStyle")))
                 onEvent("templates-updated", "{}")
@@ -354,7 +486,7 @@ class MbApiDispatcher(
             "terms-agreed" -> { cfg().edit().putBoolean("agreedToTerms", true).apply(); ok("success" to true) }
             "is-portable" -> ok("portable" to false)
             "get-system-theme" -> ok("dark" to ((context.resources.configuration.uiMode and 0x30) == 0x20))
-            "get-app-version" -> JSONObject.quote("1.0.4")
+            "get-app-version" -> JSONObject.quote("1.0.5")
             "get-min-version" -> JSONObject.quote("1.0.0")
             "get-language" -> JSONObject.quote(cfg().getString("language", "zh-CN") ?: "zh-CN")
             "set-language" -> { cfg().edit().putString("language", arg(args, 0, "zh-CN")).apply(); onEvent("language-changed", JSONObject.quote(arg(args, 0))); ok("success" to true) }
@@ -374,6 +506,11 @@ class MbApiDispatcher(
                 val payload = argObj(args)
                 val q = JSONObject(payload.toString())
                 if (!q.has("text") && q.has("prompt")) q.put("text", q.getString("prompt"))
+                // 自备 Key 模式：优先直连所选提供商（OpenAI 兼容 /chat/completions），失败或无 Key 回退云端代理
+                if (cfg().getString("aiMode", "builtin") == "custom") {
+                    val direct = customAiAnswer(q)
+                    if (direct != null) return@runCatching ok("content" to direct, "success" to true, "mode" to "custom")
+                }
                 if (q.has("systemPrompt") && q.optString("systemPrompt").isNotBlank()) {
                     q.put("text", q.optString("systemPrompt") + "\n" + q.optString("text"))
                 }
@@ -388,8 +525,11 @@ class MbApiDispatcher(
                 if (answer.isNotBlank()) ok("content" to answer, "success" to true) else err(failure.ifBlank { "AI 未返回内容" })
             }
             "ai-usage" -> ok("used" to cfg().getInt("aiUsed", 0), "limit" to 0)
-            "ai-providers" -> arr(listOf(JSONObject().put("id", "cloud").put("name", "云端 AI").put("defaultModel", "glm-4-flash")))
-            "test-ai-custom" -> ok("ok" to aiRepo.apiKeyConfigured(), "message" to if (aiRepo.apiKeyConfigured()) "已配置私有密钥" else "使用云端默认通道")
+            "ai-providers" -> ok("providers" to aiProviders())
+            "test-ai-custom" -> {
+                val p = argObj(args)
+                testCustomProvider(p.optString("provider"), p.optString("apiKey"), p.optString("model"))
+            }
             "activate-license" -> {
                 val code = arg(args, 0).trim().uppercase()
                 if (code.isBlank()) err("卡密不能为空") else {
@@ -676,8 +816,10 @@ class MbApiDispatcher(
                 else {
                     val res = httpCall("GET", "/api/extensions/$id/manifest")
                     val data = parseObj(res.bytes)
+                    val reason = if (res.code == 200) manifestVerifyReason(data) else ""
                     if (res.code != 200) ok("ok" to false, "error" to data.optString("error", "无法获取扩展清单（HTTP ${res.code}）"))
-                    else if (!verifyManifest(data)) ok("ok" to false, "code" to "EXT_SIGNATURE_INVALID", "error" to "扩展清单 ECDSA 验签失败")
+                    else if (reason.isNotEmpty()) ok("ok" to false, "code" to "EXT_SIGNATURE_INVALID", "reason" to reason,
+                        "error" to "扩展清单 ECDSA 验签失败（$reason）")
                     else data.put("verified", true).toString()
                 }
             }

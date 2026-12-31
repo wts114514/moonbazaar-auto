@@ -6,11 +6,19 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
+import android.net.http.SslError
+import android.os.Handler
+import android.os.Looper
 import android.util.Base64
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.DownloadListener
 import android.webkit.JavascriptInterface
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
+import android.webkit.SslErrorHandler
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -19,6 +27,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import com.moonbazaar.helper.MainActivity
 import com.moonbazaar.helper.data.AiJsBridge
 import com.moonbazaar.helper.data.AiRepository
 import com.moonbazaar.helper.data.AppConfig
@@ -33,9 +42,17 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** 多标签原生 WebView 管理器：每个标签独立 WebView / Cookie / 历史，切回不丢页面；支持平板分屏与下载/扩展注入。 */
+/**
+ * 多标签原生 WebView 管理器：每个标签独立 WebView / Cookie / 历史，切回不丢页面；支持平板分屏与下载/扩展注入。
+ *
+ * v1.0.5：
+ *  - 统一按「配置 WebSettings → 绑定 WebViewClient / WebChromeClient / DownloadListener / JS 接口 → 最后 loadUrl」初始化；
+ *  - MIXED_CONTENT_ALWAYS_ALLOW，避免 https 页面内 http 脚本/XHR 被兼容模式拦截导致一直转圈；
+ *  - onReceivedError / onReceivedHttpError / onReceivedSslError 与 30s 加载超时兜底，统一上报 webview-load-failed，绝不无限转圈；
+ *  - 标签 WebView 补齐 JS 弹窗（alert/confirm/prompt）与文件选择，网页交互不会被静默卡住。
+ */
 class MbTabManager(
-    private val context: Context,
+    private val host: MainActivity,
     private val container: FrameLayout,
     private val aiRepo: AiRepository,
     private val integrityAllowed: () -> Boolean,
@@ -43,10 +60,14 @@ class MbTabManager(
     private val downloads: MbDownloads,
     private val extensions: MbExtensions
 ) {
+    private val context: Context get() = host.applicationContext
     private val tabs = ConcurrentHashMap<String, WebView>()
     private val panes = ConcurrentHashMap<String, String>()
     private val pendingLoads = ConcurrentHashMap<String, String>()
     private val snapCache = ConcurrentHashMap<String, Pair<Long, String>>()
+    private val loadingIds = ConcurrentHashMap.newKeySet<String>()
+    private val timeoutRuns = ConcurrentHashMap<String, Runnable>()
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var activeId: String? = null
     private var splitId: String? = null
     private val injectScript: String by lazy {
@@ -55,11 +76,17 @@ class MbTabManager(
         }.getOrDefault("")
     }
 
+    companion object {
+        private const val LOAD_TIMEOUT_MS = 30_000L
+        private const val UA_SUFFIX = " MoonBazaarHelper/Android android-v1.0.5"
+    }
+
     fun register(id: String, pane: String, userAgent: String) {
         if (tabs.containsKey(id) || panes.containsKey(id)) return
         panes[id] = pane
         container.post {
             if (tabs.containsKey(id)) return@post
+            // 顺序：createWebView 内部完成「配置 → 绑定 Client」，之后再 loadUrl
             val wv = createWebView(id, userAgent)
             tabs[id] = wv
             shellBridge.emit("tab-registered", JSONObject().put("id", id).put("pane", pane).toString())
@@ -72,6 +99,7 @@ class MbTabManager(
     fun unregister(id: String) {
         pendingLoads.remove(id)
         snapCache.remove(id)
+        clearLoadTimeout(id)
         val wv = tabs.remove(id)
         panes.remove(id)
         if (activeId == id) activeId = null
@@ -100,6 +128,7 @@ class MbTabManager(
         container.post { loadInternal(wv, safe) }
     }
 
+    /** 仅在 Client 全部绑定后调用：任何 loadUrl 都必须走这里。 */
     private fun loadInternal(wv: WebView, url: String) {
         runCatching { wv.loadUrl(rewriteSurveyUrl(url)) }
     }
@@ -162,8 +191,15 @@ class MbTabManager(
             when (action) {
                 "back" -> if (wv.canGoBack()) wv.goBack()
                 "forward" -> if (wv.canGoForward()) wv.goForward()
-                "reload" -> wv.reload()
-                "stop" -> wv.stopLoading()
+                "reload" -> {
+                    wv.reload()
+                    armLoadTimeout(id, wv)
+                }
+                "stop" -> {
+                    wv.stopLoading()
+                    clearLoadTimeout(id)
+                    emitProgress(id, 100, false)
+                }
                 "zoom" -> runCatching { wv.settings.textZoom = arg.toIntOrNull()?.coerceIn(50, 200) ?: 100 }
                 "ai-entry" -> wv.evaluateJavascript("window.MBOpenAi && window.MBOpenAi()", null)
             }
@@ -226,6 +262,9 @@ class MbTabManager(
     }
 
     fun destroyAll() {
+        timeoutRuns.values.forEach { runCatching { mainHandler.removeCallbacks(it) } }
+        timeoutRuns.clear()
+        loadingIds.clear()
         container.post {
             tabs.values.forEach { wv ->
                 runCatching {
@@ -257,6 +296,42 @@ class MbTabManager(
         shellBridge.emitWebviewEvent(id, event, payload.toString())
     }
 
+    private fun emitProgress(id: String, progress: Int, loading: Boolean) {
+        shellBridge.emit("chrome:progress", JSONObject()
+            .put("id", id).put("progress", progress.coerceIn(0, 100)).put("loading", loading).toString())
+    }
+
+    private fun emitLoadFailed(id: String, url: String, errorCode: Int, description: String) {
+        val payload = JSONObject()
+            .put("id", id)
+            .put("url", url)
+            .put("isMainFrame", true)
+            .put("errorCode", errorCode)
+            .put("errorDescription", description)
+        shellBridge.emit("webview-load-failed", payload.toString())
+        emitProgress(id, 100, false)
+        signal(id, "did-fail-load", payload)
+    }
+
+    /** 主框架加载超时兜底：30 秒未完成即上报失败，页面可通过失败页重试，不再无限转圈。 */
+    private fun armLoadTimeout(id: String, wv: WebView) {
+        clearLoadTimeout(id)
+        loadingIds.add(id)
+        val run = Runnable {
+            if (!loadingIds.remove(id)) return@Runnable
+            timeoutRuns.remove(id)
+            runCatching { wv.stopLoading() }
+            emitLoadFailed(id, wv.url ?: "", -8, "加载超时，请检查网络后重试")
+        }
+        timeoutRuns[id] = run
+        mainHandler.postDelayed(run, LOAD_TIMEOUT_MS)
+    }
+
+    private fun clearLoadTimeout(id: String) {
+        loadingIds.remove(id)
+        timeoutRuns.remove(id)?.let { runCatching { mainHandler.removeCallbacks(it) } }
+    }
+
     private fun injectScriptWhenReady(wv: WebView, script: String) {
         if (script.isBlank()) return
         val b64 = Base64.encodeToString(script.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
@@ -276,30 +351,34 @@ class MbTabManager(
         overScrollMode = View.OVER_SCROLL_ALWAYS
         isHorizontalScrollBarEnabled = false
         isVerticalScrollBarEnabled = true
+
+        // ---------- 第一步：配置 WebSettings ----------
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.databaseEnabled = true
+        settings.loadsImagesAutomatically = true
         settings.useWideViewPort = false
         settings.loadWithOverviewMode = false
         settings.javaScriptCanOpenWindowsAutomatically = false
         settings.setSupportMultipleWindows(false)
-        settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+        // 兼容模式会拦截 https 页面里的 http 脚本 / XHR / iframe，站点资源混合时表现为一直加载
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         settings.cacheMode = WebSettings.LOAD_DEFAULT
         settings.setSupportZoom(true)
         settings.builtInZoomControls = false
         CookieManager.getInstance().setAcceptCookie(true)
-        val uaSuffix = " MoonBazaarHelper/Android android-v1.0.4"
-        settings.userAgentString = (userAgent.ifBlank { settings.userAgentString }) + uaSuffix
-        addJavascriptInterface(AiJsBridge(this, aiRepo, integrityAllowed), AiJsBridge.NAME)
+        settings.userAgentString = (userAgent.ifBlank { settings.userAgentString }) + UA_SUFFIX
+        addJavascriptInterface(AiJsBridge(this@MbTabManager.context, aiRepo, integrityAllowed), AiJsBridge.NAME)
         addJavascriptInterface(MbTabBridge(shellBridge), "MbNative")
 
-        setDownloadListener(object : android.webkit.DownloadListener {
+        // ---------- 第二步：绑定 Client / Listener（全部绑定完成前不触发 loadUrl） ----------
+        setDownloadListener(object : DownloadListener {
             override fun onDownloadStart(
-                url: String?, userAgent: String?, contentDisposition: String?,
+                url: String?, ua: String?, contentDisposition: String?,
                 mimetype: String?, contentLength: Long
             ) {
                 if (url.isNullOrBlank()) return
-                downloads.enqueue(url, userAgent, contentDisposition, mimetype, contentLength) {
+                downloads.enqueue(url, ua, contentDisposition, mimetype, contentLength) {
                     shellBridge.emit("downloads-changed", "{}")
                 }
             }
@@ -340,13 +419,16 @@ class MbTabManager(
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 snapCache.remove(id)
+                if (view != null) armLoadTimeout(id, view)
                 signal(id, "did-start-loading")
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
+                clearLoadTimeout(id)
                 SiteCookie.sync()
                 val w = view ?: return
                 val safeUrl = url ?: ""
+                emitProgress(id, 100, false)
                 signal(id, "did-stop-loading", JSONObject().put("url", safeUrl))
                 signal(id, "did-navigate", JSONObject().put("url", safeUrl))
                 signal(id, "page-title-updated", JSONObject().put("title", w.title ?: safeUrl))
@@ -360,16 +442,43 @@ class MbTabManager(
 
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                 if (request?.isForMainFrame == false) return
-                val payload = JSONObject()
-                    .put("id", id)
-                    .put("url", request?.url?.toString() ?: view?.url ?: "")
-                    .put("isMainFrame", true)
-                    .put("errorCode", error?.errorCode ?: 0)
-                    .put("errorDescription", error?.description?.toString() ?: "页面加载失败")
-                shellBridge.emit("webview-load-failed", payload.toString())
-                signal(id, "did-fail-load", payload)
+                clearLoadTimeout(id)
+                emitLoadFailed(
+                    id,
+                    request?.url?.toString() ?: view?.url ?: "",
+                    error?.errorCode ?: 0,
+                    error?.description?.toString() ?: "页面加载失败"
+                )
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceResponse?
+            ) {
+                if (request?.isForMainFrame == false) return
+                val status = errorResponse?.statusCode ?: 0
+                if (status < 400) return
+                clearLoadTimeout(id)
+                emitLoadFailed(
+                    id,
+                    request?.url?.toString() ?: view?.url ?: "",
+                    -status,
+                    "服务器返回 HTTP $status"
+                )
+            }
+
+            override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+                // 证书异常不静默放行，结束加载并提示，由用户决定重试或改用系统浏览器
+                runCatching { handler?.cancel() }
+                clearLoadTimeout(id)
+                emitLoadFailed(
+                    id,
+                    error?.url ?: view?.url ?: "",
+                    -11,
+                    "HTTPS 证书校验失败，已阻止加载"
+                )
             }
         }
+
         webChromeClient = object : WebChromeClient() {
             override fun onReceivedTitle(view: WebView?, title: String?) {
                 signal(idFor(view) ?: id, "page-title-updated", JSONObject().put("title", title ?: ""))
@@ -377,11 +486,38 @@ class MbTabManager(
 
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 val progress = newProgress.coerceIn(0, 100)
-                shellBridge.emit("chrome:progress", JSONObject()
-                    .put("id", idFor(view) ?: id)
-                    .put("progress", progress)
-                    .put("loading", progress < 100).toString())
+                val tabId = idFor(view) ?: id
+                emitProgress(tabId, progress, progress < 100)
+                // 进度到 100 即补发 did-stop-loading，避免个别页面 onPageFinished 未回调时标签一直显示“加载中”
+                if (progress >= 100) {
+                    signal(tabId, "did-stop-loading", JSONObject().put("url", view?.url ?: ""))
+                }
             }
+
+            override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                if (result == null) return false
+                host.showJsAlert(message ?: "", result)
+                return true
+            }
+
+            override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                if (result == null) return false
+                host.showJsConfirm(message ?: "", result)
+                return true
+            }
+
+            override fun onJsPrompt(
+                view: WebView?, url: String?, message: String?, defaultValue: String?, result: JsPromptResult?
+            ): Boolean {
+                if (result == null) return false
+                host.showJsPrompt(message ?: "", defaultValue ?: "", result)
+                return true
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView?, filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: WebChromeClient.FileChooserParams?
+            ): Boolean = host.handleFileChooser(filePathCallback, fileChooserParams)
         }
     }
 

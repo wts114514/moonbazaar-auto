@@ -41,7 +41,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * MoonBazaar Helper Android 主入口（android-v1.0.4）。
+ * MoonBazaar Helper Android 主入口（android-v1.0.5）。
  *
  * 手机与平板共用同一套桌面同源 UI（assets/mbui）与功能代码，Android 端额外叠加手机版 Chrome 风格外壳
  * （mchrome.js / mchrome.css）与原生态多标签 WebView 容器。
@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
         val downloads = MbDownloads(applicationContext)
         val extensions = MbExtensions(applicationContext)
         shell = MbShellBridge(this, uiWebView, tabContainer, api) { integrityReport.ok }
-        shell.tabs = MbTabManager(applicationContext, tabContainer, aiRepository, { integrityReport.ok },
+        shell.tabs = MbTabManager(this, tabContainer, aiRepository, { integrityReport.ok },
             shell, downloads, extensions)
         shell.configureShellWebView()
         installShellChromeClient()
@@ -126,31 +126,83 @@ class MainActivity : ComponentActivity() {
         return false
     }
 
+    /** shell 与标签页 WebView 共用的 JS 弹窗处理（标签页内 alert/confirm/prompt 不再静默无响应）。 */
+    fun showJsAlert(message: String, result: JsResult) {
+        runCatching {
+            AlertDialog.Builder(this)
+                .setMessage(message)
+                .setPositiveButton("确定") { _, _ -> runCatching { result.confirm() } }
+                .setOnCancelListener { runCatching { result.cancel() } }
+                .show()
+        }.onFailure { runCatching { result.cancel() } }
+    }
+
+    fun showJsConfirm(message: String, result: JsResult) {
+        runCatching {
+            AlertDialog.Builder(this)
+                .setMessage(message)
+                .setPositiveButton("确定") { _, _ -> runCatching { result.confirm() } }
+                .setNegativeButton("取消") { _, _ -> runCatching { result.cancel() } }
+                .setOnCancelListener { runCatching { result.cancel() } }
+                .show()
+        }.onFailure { runCatching { result.cancel() } }
+    }
+
+    fun showJsPrompt(message: String, defaultValue: String, result: JsPromptResult) {
+        val input = android.widget.EditText(this).apply {
+            setText(defaultValue)
+            setSelection(text.length)
+        }
+        runCatching {
+            AlertDialog.Builder(this)
+                .setMessage(message)
+                .setView(input)
+                .setPositiveButton("确定") { _, _ -> runCatching { result.confirm(input.text.toString()) } }
+                .setNegativeButton("取消") { _, _ -> runCatching { result.cancel() } }
+                .setOnCancelListener { runCatching { result.cancel() } }
+                .show()
+        }.onFailure { runCatching { result.cancel() } }
+    }
+
+    /** shell 与标签页 WebView 共用的文件选择处理（扩展 ZIP 安装、上传等）。 */
+    fun handleFileChooser(
+        filePathCallback: ValueCallback<Array<Uri>>?, fileChooserParams: WebChromeClient.FileChooserParams?
+    ): Boolean {
+        pendingChooser?.let { runCatching { it.onReceiveValue(null) } }
+        pendingChooser = filePathCallback
+        val mimes = fileChooserParams?.acceptTypes?.filter { it.contains("/") }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            if (!mimes.isNullOrEmpty()) {
+                type = mimes.first()
+                putExtra(Intent.EXTRA_MIME_TYPES, mimes.toTypedArray())
+            } else {
+                type = "*/*"
+            }
+        }
+        return try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQ_CHOOSER)
+            true
+        } catch (e: Exception) {
+            pendingChooser = null
+            runCatching { filePathCallback?.onReceiveValue(null) }
+            false
+        }
+    }
+
     /** shell WebView 的 JS 弹窗与文件选择器，保证页面内 confirm/alert/input[type=file] 可用。 */
     private fun installShellChromeClient() {
         uiWebView.webChromeClient = object : WebChromeClient() {
             override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
                 if (result == null) return false
-                runCatching {
-                    AlertDialog.Builder(this@MainActivity)
-                        .setMessage(message ?: "")
-                        .setPositiveButton("确定") { _, _ -> runCatching { result.confirm() } }
-                        .setOnCancelListener { runCatching { result.cancel() } }
-                        .show()
-                }.onFailure { runCatching { result.cancel() } }
+                showJsAlert(message ?: "", result)
                 return true
             }
 
             override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
                 if (result == null) return false
-                runCatching {
-                    AlertDialog.Builder(this@MainActivity)
-                        .setMessage(message ?: "")
-                        .setPositiveButton("确定") { _, _ -> runCatching { result.confirm() } }
-                        .setNegativeButton("取消") { _, _ -> runCatching { result.cancel() } }
-                        .setOnCancelListener { runCatching { result.cancel() } }
-                        .show()
-                }.onFailure { runCatching { result.cancel() } }
+                showJsConfirm(message ?: "", result)
                 return true
             }
 
@@ -158,47 +210,13 @@ class MainActivity : ComponentActivity() {
                 view: WebView?, url: String?, message: String?, defaultValue: String?, result: JsPromptResult?
             ): Boolean {
                 if (result == null) return false
-                val input = android.widget.EditText(this@MainActivity).apply {
-                    setText(defaultValue ?: "")
-                    setSelection(text.length)
-                }
-                runCatching {
-                    AlertDialog.Builder(this@MainActivity)
-                        .setMessage(message ?: "")
-                        .setView(input)
-                        .setPositiveButton("确定") { _, _ -> runCatching { result.confirm(input.text.toString()) } }
-                        .setNegativeButton("取消") { _, _ -> runCatching { result.cancel() } }
-                        .setOnCancelListener { runCatching { result.cancel() } }
-                        .show()
-                }.onFailure { runCatching { result.cancel() } }
+                showJsPrompt(message ?: "", defaultValue ?: "", result)
                 return true
             }
 
             override fun onShowFileChooser(
                 webView: WebView?, filePathCallback: ValueCallback<Array<Uri>>?, fileChooserParams: WebChromeClient.FileChooserParams?
-            ): Boolean {
-                pendingChooser?.let { runCatching { it.onReceiveValue(null) } }
-                pendingChooser = filePathCallback
-                val types = fileChooserParams?.acceptTypes?.filter { it.isNotBlank() }
-                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    if (!types.isNullOrEmpty()) {
-                        type = "*/*"
-                        putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
-                    } else {
-                        type = "*/*"
-                    }
-                }
-                return try {
-                    @Suppress("DEPRECATION")
-                    startActivityForResult(intent, REQ_CHOOSER)
-                    true
-                } catch (e: Exception) {
-                    pendingChooser = null
-                    runCatching { filePathCallback?.onReceiveValue(null) }
-                    false
-                }
-            }
+            ): Boolean = handleFileChooser(filePathCallback, fileChooserParams)
         }
     }
 

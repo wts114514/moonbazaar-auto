@@ -3,7 +3,10 @@
 html.mb-android, html.mb-android body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 html.mb-android * { -webkit-tap-highlight-color: transparent; }
 
-/* 内容页统一纵向滚动，避免父容器裁切或嵌套滚动冲突 */
+/* 内容页统一纵向滚动，避免父容器裁切或嵌套滚动冲突（v1.0.5：主体由 Chrome 顶栏下移，滚动容器高度受控） */
+html.mb-android body > div.flex { overflow: hidden; }
+html.mb-android main { height: 100% !important; min-height: 0; overflow: hidden; }
+html.mb-android main > section[id^="page-"] { overflow-y: auto !important; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; }
 html.mb-android section[id^="page-"],
 html.mb-android .mb-scroll,
 html.mb-android .modal-box {

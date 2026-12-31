@@ -1,6 +1,13 @@
 # MoonBazaar Helper（Android）
 
-MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应用名 `MoonBazaar Helper`，当前版本 `android-v1.0.4`。支持 Android 10（API 29）及以上。
+MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应用名 `MoonBazaar Helper`，当前版本 `android-v1.0.5`。支持 Android 10（API 29）及以上。
+
+## v1.0.5 修复
+
+- **网页加载**：`networkSecurityConfig` 全局禁明文、仅放行 `moonbazaar.xyz` / `localhost` / `127.0.0.1`；标签 WebView 使用 `MIXED_CONTENT_ALWAYS_ALLOW`，按「配置 → 绑定 Client → 最后 loadUrl」初始化；新增 `onReceivedHttpError` / `onReceivedSslError` / 30 秒加载超时兜底并统一上报失败页；标签页补齐 JS 弹窗与文件选择；标题占位「加载中…」不再卡住。
+- **扩展商店验签**：新增 `MbEcdsaVerifier`，兼容标准 / URL-safe（有无填充）base64、DER / P1363 签名、X.509 SPKI / 65 字节 raw 公钥；服务端 `signed_raw_b64` 改为标准 base64（兼容 v1.0.4 旧客户端）；新增 JVM 单元测试并接入 CI。
+- **自备 API Key**：`ai-providers` 返回 15 家提供商（与桌面一致），`test-ai-custom` 真实直连测试，`ask-ai` 在 custom 模式下直连并在失败时回退云端；`aiApiKey` 仅以 Keystore AES-GCM 密文保存，`getConfig` 解密回填。
+- **站点数据页滚动**：主体选择器修正为 `body > div.flex`（顶栏高度含安全区），页面滚动容器与 `main` 高度约束补齐，顶部不再被 fixed 顶栏遮挡。
 
 ## 架构
 
@@ -38,8 +45,8 @@ MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应�
 ```bash
 ./gradlew :app:assembleArm64Release \
   -PsignMode=custom \
-  -PversionCode=104 \
-  -PversionName=1.0.4 \
+  -PversionCode=105 \
+  -PversionName=1.0.5 \
   -PintegrityCheck=true
 ```
 

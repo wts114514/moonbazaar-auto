@@ -138,7 +138,16 @@
     let url = '';
     try { url = (wv && wv.getURL && wv.getURL()) || ''; } catch (e) {}
     if (!isHttp(url)) url = '';
-    return { title: title || url || '新标签页', url, host: hostOf(url), id: (wv && wv._id) || '' };
+    // v1.0.5：不再把占位“加载中...”当成页面标题——加载中由进度条表达，标题回退到真实标题 / 域名 / 新标签页
+    const st = (wv && wv._state) || {};
+    const isPlaceholder = (s) => !s || /^加载中/.test(String(s).trim());
+    const candidates = [title, st.title, st.url, url];
+    let real = '';
+    for (const c of candidates) {
+      if (!isPlaceholder(c)) { real = String(c); break; }
+    }
+    if (!real) real = url ? hostOf(url) : '新标签页';
+    return { title: real, url, host: hostOf(url), id: (wv && wv._id) || '' };
   }
   function activeTabInfo() {
     const i = activeIndex();
@@ -498,7 +507,10 @@
     const p = Math.max(0, Math.min(100, Number(d.progress) || 0));
     bar.style.width = p + '%';
     bar.style.opacity = d.loading ? '1' : '0';
-    if (!d.loading) setTimeout(() => { bar.style.opacity = '0'; bar.style.width = '0%'; }, 320);
+    if (!d.loading) {
+      syncTopbar();
+      setTimeout(() => { bar.style.opacity = '0'; bar.style.width = '0%'; }, 320);
+    }
   }
   function onLoadFailed(d) {
     if (d.isMainFrame === false) return;
@@ -508,7 +520,7 @@
     const text = $('#mc-fail-text');
     if (text) text.textContent = '无法打开该网页（' + (d.errorDescription || ('错误 ' + (d.errorCode || '未知'))) + '）';
     const box = $('#mc-fail');
-    if (box && homeVisible()) { box.classList.add('show'); syncNow(); }
+    if (box && homeVisible()) { box.classList.add('show'); syncTopbar(); syncNow(); }
   }
 
   // ============================== 快照背景 ==============================
