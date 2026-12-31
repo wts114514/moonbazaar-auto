@@ -1,22 +1,24 @@
 # MoonBazaar Helper（Android）
 
-MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，当前版本 `android-v1.0.3`。支持 Android 10（API 29）及以上。
+MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应用名 `MoonBazaar Helper`，当前版本 `android-v1.0.4`。支持 Android 10（API 29）及以上。
 
 ## 架构
 
-- **Edge 移动端风格外壳**：`app/src/main/assets/mbui/edge.css` 与 `edge.js` 实现顶部地址栏、左上「AI」按钮、右下三条杠底部圆角菜单、MoonBazaar 账号卡片与 12 个功能入口；手机竖屏与平板横屏共用同一套功能代码，仅做响应式布局切换。
-- **桌面同源 UI**：`app/src/main/assets/mbui/` 与桌面 v1.0.20 共用 `index.html` / `renderer.js` / `preload-inject.js`；通过 `android-bridge.js`、`android.css` 承载原生 WebView 与完整功能页。
+- **手机版 Chrome 风格外壳**：`app/src/main/assets/mbui/mchrome.js` / `mchrome.css` 重做 Android UI —— 顶部胶囊地址栏（主页 / 站点信息 + 标题 + 加载进度 / AI / 刷新 / 新建标签 / 标签数 / 菜单）、标签网格（页面缩略图预览 / 切换 / 关闭 / 新建）、底部圆角菜单面板（8 宫格 + 功能列表）、全屏二级页（历史 / 下载 / 书签 / 扩展管理 / 扩展商店 / 浏览器设置与 Profile）；平板（≥600dp 或横屏）自动切换为左侧标签栏 + 分屏工具。旧版外壳文件已全部移除。
+- **桌面同源 UI**：`app/src/main/assets/mbui/` 与桌面 v1.0.22 共用 `index.html` / `renderer.js` / `preload-inject.js`；通过 `android-bridge.js`、`android.css` 把桌面 `window.api`（camelCase 与 `preload.js` 同名同参）与 `<webview>` 语义映射到原生实现。
 - **云端 UI/插件/配置热更新**：`bridge/MbHotUpdate.kt` 异步拉取 `https://api.moonbazaar.de5.net/ui/android/manifest.json`，使用内置公钥做 ECDSA P-256 验签并逐文件校验 SHA-256 后缓存到应用私有目录；断网、验签失败或哈希不匹配时静默回退内置资源，不白屏、不崩溃、不触发完整性告警。云端仅下发公开 UI/主题 CSS/菜单配置/公告/插件清单，绝不下发凭据或核心算法。
 - **原生桥接层**：`app/src/main/java/com/moonbazaar/helper/bridge/`
-  - `MbShellBridge.kt`：桌面 shell 与原生能力的双向桥；
-  - `MbTabManager.kt`：多标签独立 WebView（各自历史、Cookie、加载状态，切回不丢页面；平板支持分屏、交换、最大化、关闭窗格）；
-  - `MbApiDispatcher.kt`：完整实现桌面 `window.api` 通道（配置、AI、模板、人设、被踢/问卷共享、历史、站点数据、多账号、封禁检测、邮件 IMAP/POP3/Exchange、完整性、更新检查、公告/赞助等）。
+  - `MbShellBridge.kt`：桌面 shell 与原生能力的双向桥（回调统一走 `window.__mbNativeHooks`，base64 UTF-8 传输；快照 / 脚本执行 / 原生 Toast / 文件选择 / 浮层与返回键状态）；
+  - `MbTabManager.kt`：多标签独立 WebView（各自历史、Cookie、加载状态，切回不丢页面；平板支持分屏；下载监听、加载进度/失败事件、扩展内容脚本注入）；
+  - `MbApiDispatcher.kt`：完整实现桌面 `window.api` 通道（配置、AI、模板、人设、被踢/问卷共享、历史、站点数据、多账号、封禁检测、邮件 IMAP/POP3/Exchange、书签、下载、扩展、扩展商店、PRO 授权校验、浏览器 Profile、完整性、更新检查、公告/赞助等）；
+  - `MbBookmarks.kt` / `MbDownloads.kt` / `MbExtensions.kt`：书签存储、系统 DownloadManager 下载队列、MV3 子集扩展策略（拒绝高危权限与敏感站点、ZIP 限额、按匹配规则注入内容脚本、开发者模式与本地文件夹安装）。
 - **数据层**：`data/` 保留 Android Keystore 加密账号隔离、站点只读 API、AI 仓库、邮件助手、签名完整性校验与心跳统计。
-- **布局**：冷启动默认直接打开 `https://moonbazaar.xyz/home`；手机竖屏为 Edge 地址栏 + 底部标签栏；平板（≥600dp 或横屏）自动请求横屏并呈现左侧边栏 + 顶部多标签栏 + 分屏窗格。
+- **布局**：冷启动默认打开 `https://moonbazaar.xyz/home`（可设置是否恢复上次标签页）；手机竖屏为 Chrome 风格地址栏 + 标签网格；平板（≥600dp 或横屏）请求横屏并呈现左侧标签栏 + 分屏。
 
 ## 功能等价说明
 
-- 内置浏览器与多标签：原生独立 WebView，支持新建/切换/关闭/前进后退/刷新/分屏、各标签独立历史与状态。
+- 内置浏览器与多标签：原生独立 WebView，支持新建/切换/关闭/前进后退/刷新/分屏（平板左右 50/50）、各标签独立历史与状态。
+- 书签 / 下载 / 扩展 / 扩展商店 / PRO 分层 / 多 Profile：书签与下载在 Android 使用应用私有存储与系统 DownloadManager；扩展支持 ZIP 与本地文件夹（MV3 子集，开发者模式），CRX 导入在 Android WebView 不可用；扩展商店清单 ECDSA 验签 + 包 SHA-256 校验，PRO 扩展由服务端返回 403 `PRO_REQUIRED`；`/api/license/verify` 与 `/api/pro/*` 由原生直连服务端校验；多 Profile 以独立 Cookie 隔离槽与 Keystore 会话联动（WebView 进程内 Cookie 无法像桌面 Electron partition 完全分区，属平台差异项）。
 - AI 答题与翻译：选区缓存、可拖动答案弹窗、插入/自动勾选；网页工具箱（缩放、暗色、系统字体、清遮罩、元素检查、复制文本、HTML 预览、题目提取、选项匹配）。
 - 站点数据面板：账户、GC 余额、流水、邀请、提现、游戏房间。
 - 多账号与 Keystore 隔离、封禁前置提示、邮件助手（IMAP/POP3/Exchange）、主题、设置草稿/保存、完整性/签名校验与反破解、关于/更新检查、公告/赞助入口、游戏大厅入口。
@@ -36,8 +38,8 @@ MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，当�
 ```bash
 ./gradlew :app:assembleArm64Release \
   -PsignMode=custom \
-  -PversionCode=103 \
-  -PversionName=1.0.3 \
+  -PversionCode=104 \
+  -PversionName=1.0.4 \
   -PintegrityCheck=true
 ```
 

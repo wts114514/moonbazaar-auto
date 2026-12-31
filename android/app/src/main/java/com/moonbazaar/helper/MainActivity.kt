@@ -1,19 +1,30 @@
 package com.moonbazaar.helper
 
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
+import android.util.Base64
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.browser.customtabs.CustomTabsIntent
 import com.moonbazaar.helper.bridge.MbApiDispatcher
+import com.moonbazaar.helper.bridge.MbDownloads
+import com.moonbazaar.helper.bridge.MbExtensions
 import com.moonbazaar.helper.bridge.MbHotUpdate
 import com.moonbazaar.helper.bridge.MbIntegrityState
 import com.moonbazaar.helper.bridge.MbShellBridge
@@ -25,12 +36,15 @@ import com.moonbazaar.helper.data.Session
 import com.moonbazaar.helper.data.SiteCookie
 import com.moonbazaar.helper.data.SiteRefresh
 import com.moonbazaar.helper.data.isTrustedCallbackUri
+import org.json.JSONObject
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
- * MoonBazaar Helper Android 主入口。
+ * MoonBazaar Helper Android 主入口（android-v1.0.4）。
  *
- * 手机与平板共用同一套桌面同源 UI（assets/mbui）与功能代码，仅通过响应式布局与屏幕方向切换。
- * 原生壳负责：多标签独立 WebView 管理、Keystore 加密、站点 API、AI、邮件、完整性与心跳。
+ * 手机与平板共用同一套桌面同源 UI（assets/mbui）与功能代码，Android 端额外叠加手机版 Chrome 风格外壳
+ * （mchrome.js / mchrome.css）与原生态多标签 WebView 容器。
  */
 class MainActivity : ComponentActivity() {
 
@@ -41,14 +55,18 @@ class MainActivity : ComponentActivity() {
     private val integrityReport by lazy { ApkIntegrity.check(applicationContext) }
     private var loginRequested = false
 
+    private var pendingPick: ((String) -> Unit)? = null
+    private var pendingChooser: ValueCallback<Array<Uri>>? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WebView.setWebContentsDebuggingEnabled(false)
         requestedOrientation = if (isTablet()) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         captureSessionFromIntent(intent)
 
         val root = FrameLayout(this).apply {
-            setBackgroundColor(0xFFF2F6FB.toInt())
+            setBackgroundColor(0xFFFFFFFF.toInt())
             fitsSystemWindows = true
         }
         uiWebView = WebView(this).apply {
@@ -69,17 +87,197 @@ class MainActivity : ComponentActivity() {
         }) { channel, data ->
             shell.emit(channel, data)
         }
+        val downloads = MbDownloads(applicationContext)
+        val extensions = MbExtensions(applicationContext)
         shell = MbShellBridge(this, uiWebView, tabContainer, api) { integrityReport.ok }
-        shell.tabs = MbTabManager(applicationContext, tabContainer, aiRepository, { integrityReport.ok }, shell)
+        shell.tabs = MbTabManager(applicationContext, tabContainer, aiRepository, { integrityReport.ok },
+            shell, downloads, extensions)
         shell.configureShellWebView()
+        installShellChromeClient()
         shell.applyLayoutMode()
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (handleBack()) return
+                isEnabled = false
+                onBackPressedDispatcher.onBackPressed()
+            }
+        })
 
         // 异步拉取云端 UI/插件/配置；失败静默回退内置资源，不触发完整性报警
         MbHotUpdate.fetchAsync(applicationContext) { bundle ->
-            runCatching { shell.emit("ui-hot-update-ready", org.json.JSONObject(bundle).toString()) }
+            runCatching { shell.emit("ui-hot-update-ready", JSONObject(bundle).toString()) }
         }
 
         AndroidHeartbeat.start(applicationContext) { api.deviceId() }
+    }
+
+    /** 返回键：先关闭网页浮层/二级页，再让当前标签回退，最后回首页，仍无处可退才退出。 */
+    private fun handleBack(): Boolean {
+        if (shell.overlayOpen) {
+            runOnUiThread { uiWebView.evaluateJavascript("window.MCBack && window.MCBack()", null) }
+            return true
+        }
+        if (shell.tabs.goBackIfPossible()) return true
+        if (!shell.homeVisible) {
+            runOnUiThread { uiWebView.evaluateJavascript("window.MCBack && window.MCBack()", null) }
+            return true
+        }
+        return false
+    }
+
+    /** shell WebView 的 JS 弹窗与文件选择器，保证页面内 confirm/alert/input[type=file] 可用。 */
+    private fun installShellChromeClient() {
+        uiWebView.webChromeClient = object : WebChromeClient() {
+            override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                if (result == null) return false
+                runCatching {
+                    AlertDialog.Builder(this@MainActivity)
+                        .setMessage(message ?: "")
+                        .setPositiveButton("确定") { _, _ -> runCatching { result.confirm() } }
+                        .setOnCancelListener { runCatching { result.cancel() } }
+                        .show()
+                }.onFailure { runCatching { result.cancel() } }
+                return true
+            }
+
+            override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                if (result == null) return false
+                runCatching {
+                    AlertDialog.Builder(this@MainActivity)
+                        .setMessage(message ?: "")
+                        .setPositiveButton("确定") { _, _ -> runCatching { result.confirm() } }
+                        .setNegativeButton("取消") { _, _ -> runCatching { result.cancel() } }
+                        .setOnCancelListener { runCatching { result.cancel() } }
+                        .show()
+                }.onFailure { runCatching { result.cancel() } }
+                return true
+            }
+
+            override fun onJsPrompt(
+                view: WebView?, url: String?, message: String?, defaultValue: String?, result: JsPromptResult?
+            ): Boolean {
+                if (result == null) return false
+                val input = android.widget.EditText(this@MainActivity).apply {
+                    setText(defaultValue ?: "")
+                    setSelection(text.length)
+                }
+                runCatching {
+                    AlertDialog.Builder(this@MainActivity)
+                        .setMessage(message ?: "")
+                        .setView(input)
+                        .setPositiveButton("确定") { _, _ -> runCatching { result.confirm(input.text.toString()) } }
+                        .setNegativeButton("取消") { _, _ -> runCatching { result.cancel() } }
+                        .setOnCancelListener { runCatching { result.cancel() } }
+                        .show()
+                }.onFailure { runCatching { result.cancel() } }
+                return true
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView?, filePathCallback: ValueCallback<Array<Uri>>?, fileChooserParams: WebChromeClient.FileChooserParams?
+            ): Boolean {
+                pendingChooser?.let { runCatching { it.onReceiveValue(null) } }
+                pendingChooser = filePathCallback
+                val types = fileChooserParams?.acceptTypes?.filter { it.isNotBlank() }
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    if (!types.isNullOrEmpty()) {
+                        type = "*/*"
+                        putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
+                    } else {
+                        type = "*/*"
+                    }
+                }
+                return try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(intent, REQ_CHOOSER)
+                    true
+                } catch (e: Exception) {
+                    pendingChooser = null
+                    runCatching { filePathCallback?.onReceiveValue(null) }
+                    false
+                }
+            }
+        }
+    }
+
+    fun pickFileBlocking(accept: String): String {
+        val latch = CountDownLatch(1)
+        var result = ""
+        runOnUiThread {
+            if (pendingPick != null) { latch.countDown(); return@runOnUiThread }
+            pendingPick = { json -> result = json; latch.countDown() }
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                val ext = accept.trim().trimStart('.')
+                if (ext.isNotEmpty() && ext.all { it.isLetterOrDigit() }) {
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/json", "application/octet-stream"))
+                }
+            }
+            try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(intent, REQ_PICK)
+            } catch (e: Exception) {
+                pendingPick = null
+                latch.countDown()
+            }
+        }
+        latch.await(120, TimeUnit.SECONDS)
+        return result
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQ_CHOOSER) {
+            val cb = pendingChooser
+            pendingChooser = null
+            val uri = data?.data
+            runCatching { cb?.onReceiveValue(if (resultCode == RESULT_OK && uri != null) arrayOf(uri) else null) }
+            return
+        }
+        if (requestCode == REQ_PICK) {
+            val cb = pendingPick
+            pendingPick = null
+            val uri = data?.data
+            if (resultCode == RESULT_OK && uri != null && cb != null) {
+                Thread {
+                    val json = runCatching {
+                        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+                        if (bytes.isEmpty() || bytes.size > 8 * 1024 * 1024) return@runCatching ""
+                        JSONObject()
+                            .put("name", queryDisplayName(uri))
+                            .put("size", bytes.size)
+                            .put("base64", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                            .toString()
+                    }.getOrDefault("")
+                    cb(json)
+                }.start()
+            } else cb?.invoke("")
+            return
+        }
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    private fun queryDisplayName(uri: Uri): String {
+        var name = "file"
+        var cursor: Cursor? = null
+        try {
+            cursor = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            if (cursor != null && cursor.moveToFirst()) {
+                val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0) {
+                    val v = cursor.getString(idx)
+                    if (!v.isNullOrBlank()) name = v
+                }
+            }
+        } catch (_: Exception) {
+        } finally {
+            runCatching { cursor?.close() }
+        }
+        return name.replace(Regex("[^A-Za-z0-9._\\-\\u4e00-\\u9fa5]"), "_").take(80)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -106,13 +304,10 @@ class MainActivity : ComponentActivity() {
         shell.applyLayoutMode()
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (shell.tabs.goBackIfPossible()) return
-        super.onBackPressed()
-    }
-
     override fun onDestroy() {
+        pendingChooser?.let { runCatching { it.onReceiveValue(null) } }
+        pendingChooser = null
+        pendingPick = null
         runCatching { shell.tabs.destroyAll() }
         super.onDestroy()
     }
@@ -137,7 +332,14 @@ class MainActivity : ComponentActivity() {
         runCatching {
             CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, Uri.parse(url))
         }.onFailure {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            runCatching {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
         }
+    }
+
+    companion object {
+        private const val REQ_PICK = 4101
+        private const val REQ_CHOOSER = 4102
     }
 }

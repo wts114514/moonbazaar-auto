@@ -7,6 +7,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.Toast
 import com.moonbazaar.helper.MainActivity
 import org.json.JSONObject
 import kotlin.math.roundToInt
@@ -21,35 +22,65 @@ class MbShellBridge(
 ) {
     lateinit var tabs: MbTabManager
 
+    /** JS 侧当前是否有全屏浮层（菜单 / 标签网格 / 二级页 / 失败页 / 弹窗），用于返回键拦截。 */
+    @Volatile
+    var overlayOpen: Boolean = false
+        private set
+
+    /** JS 侧当前是否显示首页（应用页，而非浏览器标签）。 */
+    @Volatile
+    var homeVisible: Boolean = true
+        private set
+
     @JavascriptInterface
     fun call(id: String, method: String, argsJson: String) {
-        postResolve(id, invokeSync(method, argsJson))
+        val safeId = id.toLongOrNull() ?: 0L
+        // 异步执行，避免 AI 请求等耗时通道阻塞 WebView JS 线程
+        Thread({ postResolve(safeId, invokeSync(method, argsJson)) }, "mb-bridge-call").start()
     }
 
     /** 标签内注入脚本同步 IPC 入口 */
     fun invokeSync(method: String, argsJson: String): String = api.invoke(method, argsJson)
 
-    fun postResolve(id: String, resultJson: String) {
+    private fun b64(text: String): String =
+        Base64.encodeToString(text.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+
+    fun postResolve(id: Long, resultJson: String) {
+        val safe = b64(resultJson)
         uiWebView.post {
-            val safe = Base64.encodeToString(resultJson.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
             uiWebView.evaluateJavascript(
-                "window.AndroidBridge && window.AndroidBridge.resolve($id, atob('$safe'))", null)
+                "(function(){var h=window.__mbNativeHooks;if(h&&h.resolve){h.resolve($id,'$safe');return;}" +
+                    "if(window.AndroidBridge&&window.AndroidBridge.resolve){window.AndroidBridge.resolve($id,'$safe');}})()", null)
+        }
+    }
+
+    fun resolveEval(id: String, resultJson: String) {
+        val safe = b64(resultJson)
+        uiWebView.post {
+            uiWebView.evaluateJavascript(
+                "window.__mbNativeHooks && window.__mbNativeHooks.resolveEval('$id','$safe')", null)
         }
     }
 
     fun emit(channel: String, dataJson: String) {
-        val safe = Base64.encodeToString(dataJson.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val safe = b64(dataJson)
+        val ch = channel.replace("'", "")
         uiWebView.post {
             uiWebView.evaluateJavascript(
-                "window.AndroidBridge && window.AndroidBridge.emit('$channel', atob('$safe'))", null)
+                "(function(){var h=window.__mbNativeHooks;if(h&&h.emit){h.emit('$ch','$safe');return;}" +
+                    "if(window.AndroidBridge&&window.AndroidBridge.emit){window.AndroidBridge.emit('$ch','$safe');}})()", null)
         }
     }
 
     fun emitWebviewEvent(id: String, event: String, payloadJson: String) {
-        val safe = Base64.encodeToString(payloadJson.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        if (id.isBlank()) return
+        val safe = b64(payloadJson)
+        val ev = event.replace("'", "")
+        val safeId = id.replace("'", "")
         uiWebView.post {
             uiWebView.evaluateJavascript(
-                "window.AndroidBridge && window.AndroidBridge.dispatchWebviewEvent('$id','$event',atob('$safe'))", null)
+                "(function(){var h=window.__mbNativeHooks;if(h&&h.dispatchWebviewEvent){h.dispatchWebviewEvent('$safeId','$ev','$safe');return;}" +
+                    "if(window.AndroidBridge&&window.AndroidBridge.dispatchWebviewEvent){window.AndroidBridge.dispatchWebviewEvent('$safeId','$ev','$safe');}})()", null)
         }
     }
 
@@ -69,6 +100,38 @@ class MbShellBridge(
     fun setActiveWebview(id: String) = tabs.setActive(id)
 
     @JavascriptInterface
+    fun setSplitPair(mainId: String, splitId: String) = tabs.setSplitPair(mainId, splitId)
+
+    /** 标签画面缩略图（data:image/png;base64,...），供标签网格预览。 */
+    @JavascriptInterface
+    fun snapshot(id: String): String = tabs.snapshot(id)
+
+    /** 在标签 WebView 中执行脚本，结果经 resolveEval 异步回传。 */
+    @JavascriptInterface
+    fun evalWebview(id: String, code: String, evalId: String) {
+        tabs.eval(id, code) { result -> resolveEval(evalId, result) }
+    }
+
+    @JavascriptInterface
+    fun toast(msg: String) {
+        val text = msg.trim().take(220)
+        if (text.isEmpty()) return
+        activity.runOnUiThread {
+            runCatching { Toast.makeText(activity.applicationContext, text, Toast.LENGTH_SHORT).show() }
+        }
+    }
+
+    /** 同步文件选择（base64 返回 {name,size,base64}），超时或取消返回空串。 */
+    @JavascriptInterface
+    fun pickFile(accept: String): String = activity.pickFileBlocking(accept)
+
+    @JavascriptInterface
+    fun setUiState(overlay: Int, home: Int) {
+        overlayOpen = overlay == 1
+        homeVisible = home == 1
+    }
+
+    @JavascriptInterface
     fun setViewport(leftPx: Int, topPx: Int, widthPx: Int, heightPx: Int, visible: Int) {
         activity.runOnUiThread {
             val density = activity.resources.displayMetrics.density.coerceAtLeast(0.75f)
@@ -76,7 +139,8 @@ class MbShellBridge(
             val t = (topPx / density).roundToInt()
             val w = (widthPx / density).roundToInt().coerceAtLeast(1)
             val h = (heightPx / density).roundToInt().coerceAtLeast(1)
-            tabContainer.visibility = if (visible == 1) View.VISIBLE else View.GONE
+            val want = if (visible == 1) View.VISIBLE else View.GONE
+            tabContainer.visibility = want
             val lp = FrameLayout.LayoutParams(w, h).apply { leftMargin = l; topMargin = t }
             tabContainer.layoutParams = lp
             tabContainer.bringToFront()
@@ -85,7 +149,7 @@ class MbShellBridge(
 
     @JavascriptInterface
     fun openAiPanel() {
-        activity.runOnUiThread { uiWebView.evaluateJavascript("window.MBOpenAi && window.MBOpenAi()", null) }
+        activity.runOnUiThread { uiWebView.evaluateJavascript("window.MBOpenAi && window.MBOpenAi('ask')", null) }
     }
 
     /** 已验签并缓存的云端 UI/配置包；断网或校验失败时返回 {}，使用内置默认资源。 */
@@ -112,6 +176,10 @@ class MbShellBridge(
                 }
                 return false
             }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                applyLayoutMode()
+            }
         }
         uiWebView.loadUrl("file:///android_asset/mbui/index.html")
     }
@@ -123,7 +191,8 @@ class MbShellBridge(
         uiWebView.post {
             uiWebView.evaluateJavascript(
                 "document.documentElement.classList.add('mb-android','$cls');" +
-                    "document.documentElement.classList.remove('${if (tablet) "mb-phone" else "mb-tablet"}');", null)
+                    "document.documentElement.classList.remove('${if (tablet) "mb-phone" else "mb-tablet"}');" +
+                    "window.__mcBridge && window.__mcBridge.syncViewportNow && window.__mcBridge.syncViewportNow();", null)
         }
     }
 }

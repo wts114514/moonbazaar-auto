@@ -1,10 +1,21 @@
 // Android WebView 宿主：与 Electron 同名的 ipcRenderer 适配层，走原生 MbNative 桥。
+// 原生 invoke 返回 JSON 字符串，这里必须 JSON.parse 后交给调用方（否则 result.content / cfg.personas 全为 undefined）。
 const { ipcRenderer } = (() => {
   if (window.MbNative && typeof window.MbNative.invoke === 'function') {
     const listeners = {};
+    const parse = (raw) => {
+      if (raw === undefined || raw === null) return null;
+      if (typeof raw !== 'string') return raw;
+      try { return JSON.parse(raw); } catch (e) { return raw; }
+    };
     return {
-      invoke: (channel, ...args) => Promise.resolve(window.MbNative.invoke(channel, JSON.stringify(args || []))),
-      send: (channel, ...args) => { Promise.resolve(window.MbNative.invoke(channel, JSON.stringify(args || []))).catch(() => {}); },
+      invoke: (channel, ...args) => {
+        try { return Promise.resolve(parse(window.MbNative.invoke(channel, JSON.stringify(args || [])))); }
+        catch (e) { return Promise.resolve({ error: String((e && e.message) || e) }); }
+      },
+      send: (channel, ...args) => {
+        try { Promise.resolve(parse(window.MbNative.invoke(channel, JSON.stringify(args || [])))); } catch (e) {}
+      },
       on: (channel, cb) => {
         (listeners[channel] = listeners[channel] || []).push(cb);
         return () => { listeners[channel] = (listeners[channel] || []).filter(f => f !== cb); };
@@ -1669,14 +1680,13 @@ function showAnswerPopup(title, content, isTranslate = false) {
   const onTouchStart = (e) => {
     const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
     if (!t) return;
-    e.preventDefault();
     beginDrag(t.clientX, t.clientY);
   };
   const onTouchMove = (e) => {
     if (!box.isConnected) { cleanupDrag(); return; }
     const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
     if (!t) return;
-    // Android：不阻止页面纵向滚动，仅拖动句柄时移动答案弹窗
+    // Android：不阻止 touchmove 默认滚动，仅拖动标题句柄时移动答案弹窗
     moveDrag(t.clientX, t.clientY);
   };
   const onTouchEnd = () => endDrag();
@@ -1691,7 +1701,7 @@ function showAnswerPopup(title, content, isTranslate = false) {
   };
   if (handle) {
     handle.addEventListener('mousedown', onMouseDown);
-    handle.addEventListener('touchstart', onTouchStart, { passive: false });
+    handle.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
     window.addEventListener('touchmove', onTouchMove, { passive: true });
@@ -1970,3 +1980,89 @@ function escapeHtml(s) {
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
 }
+
+// ============================================================
+// Android 外壳入口与触摸拖拽增强（不改动桌面逻辑，仅追加）
+// ============================================================
+(function () {
+  if (window.__mbAndroidInjectAddon) return;
+  window.__mbAndroidInjectAddon = true;
+
+  // 外壳 AI 按钮 / 原生 ai-entry 统一入口：按当前选区执行答题/翻译/模板/工具箱
+  window.MBOpenAi = function (mode) {
+    try {
+      if (mode === 'translate') return handleTranslate();
+      if (mode === 'template') return handleTemplate();
+      if (mode === 'toolbox') return toggleToolbox();
+      if (mode === 'ask') return handleAskAI();
+      const hit = (typeof getEffectiveSelection === 'function') ? getEffectiveSelection() : null;
+      if (hit && hit.text) return handleAskAI();
+      if (typeof showToast === 'function') showToast('请先长按选中题目文字，再点「AI 帮我答」/ 顶部 🤖 按钮', 'info', 2600);
+      return false;
+    } catch (e) { return false; }
+  };
+
+  // 悬浮按钮/拖动条支持触摸拖动；不调用 preventDefault，页面滚动与输入不受影响
+  const bindTouchDrag = (el, handle) => {
+    if (!el || el.dataset.mbTouchDrag === '1' || !handle) return;
+    el.dataset.mbTouchDrag = '1';
+    handle.style.touchAction = 'none';
+    let st = null;
+    handle.addEventListener('touchstart', (ev) => {
+      const t = ev.touches && ev.touches[0];
+      if (!t) return;
+      const r = el.getBoundingClientRect();
+      st = { x: t.clientX, y: t.clientY, left: r.left, top: r.top, moved: false };
+      el.style.left = r.left + 'px';
+      el.style.top = r.top + 'px';
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+    }, { passive: true });
+    handle.addEventListener('touchmove', (ev) => {
+      if (!st) return;
+      const t = ev.touches && ev.touches[0];
+      if (!t) return;
+      const dx = t.clientX - st.x, dy = t.clientY - st.y;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) st.moved = true;
+      const maxL = Math.max(0, window.innerWidth - 40);
+      const maxT = Math.max(0, window.innerHeight - 40);
+      el.style.left = Math.min(Math.max(0, st.left + dx), maxL) + 'px';
+      el.style.top = Math.min(Math.max(0, st.top + dy), maxT) + 'px';
+    }, { passive: true });
+    const end = () => {
+      if (!st) return;
+      if (st.moved) el.dataset.mbTouchMoved = '1';
+      st = null;
+    };
+    handle.addEventListener('touchend', end, { passive: true });
+    handle.addEventListener('touchcancel', end, { passive: true });
+    handle.addEventListener('click', (ev) => {
+      if (el.dataset.mbTouchMoved === '1') { el.dataset.mbTouchMoved = ''; ev.stopPropagation(); ev.preventDefault(); }
+    }, true);
+  };
+
+  const enhanceToolbar = () => {
+    const box = document.getElementById('mb-helper-btn');
+    if (!box) return;
+    if (box.dataset.mbFloat === '1') {
+      box.querySelectorAll('[data-mb-action]').forEach(b => {
+        b.style.touchAction = 'none';
+        bindTouchDrag(b, b);
+      });
+    } else {
+      bindTouchDrag(box, box.querySelector('#mb-drag-handle'));
+    }
+  };
+  let scheduled = false;
+  const schedule = () => {
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(() => { scheduled = false; try { enhanceToolbar(); } catch (e) {} }, 60);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule);
+  else schedule();
+  try {
+    new MutationObserver(schedule).observe(document.body || document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
+  setInterval(schedule, 1500);
+})();

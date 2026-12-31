@@ -1008,14 +1008,23 @@ function maybeShowStartupAd() {
   const prob = Number(ads.probability);
   const p = Number.isFinite(prob) ? Math.min(1, Math.max(0, prob)) : 0.3;
   if (Math.random() > p) return;
+  try {
+    const dayKey = 'mb-ad-day-' + new Date().toISOString().slice(0, 10);
+    const dailyLimit = Math.max(0, parseInt(ads.dailyLimit, 10) || 1);
+    const shown = parseInt(localStorage.getItem(dayKey) || '0', 10) || 0;
+    if (shown >= dailyLimit) return;
+    localStorage.setItem(dayKey, String(shown + 1));
+  } catch (e) {}
   try { localStorage.setItem('mb-ad-last-shown', String(Date.now())); } catch (e) {}
   showStartupAd(ads);
 }
 
 function showStartupAd(ads) {
+  const title = ads.title || '支持 MoonBazaar Helper';
   const text = ads.text || '请支持软件开发，否则无法在免费、无广告的情况下持续更新维护';
   const btnText = ads.buttonText || '了解详情';
   const link = ads.link || 'https://ifdian.net/a/helper';
+  const closable = ads.closable !== false;
   const old = document.getElementById('mb-startup-ad');
   if (old) old.remove();
   const card = document.createElement('div');
@@ -1025,7 +1034,11 @@ function showStartupAd(ads) {
   close.innerHTML = '&times;';
   close.title = '关闭';
   close.style.cssText = 'position:absolute;top:6px;right:10px;border:none;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--textMuted,#64748b);';
+  close.style.display = closable ? '' : 'none';
   close.onclick = () => card.remove();
+  const head = document.createElement('div');
+  head.style.cssText = 'font-weight:800;margin-bottom:6px;padding-right:20px;';
+  head.textContent = title;
   const body = document.createElement('div');
   body.textContent = text;
   const actions = document.createElement('div');
@@ -1037,10 +1050,12 @@ function showStartupAd(ads) {
   const laterBtn = document.createElement('button');
   laterBtn.textContent = '暂不';
   laterBtn.style.cssText = 'background:transparent;color:var(--textMuted,#64748b);border:1px solid var(--border,#e2e8f0);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;';
+  laterBtn.style.display = closable ? '' : 'none';
   laterBtn.onclick = () => card.remove();
   actions.appendChild(goBtn);
   actions.appendChild(laterBtn);
   card.appendChild(close);
+  card.appendChild(head);
   card.appendChild(body);
   card.appendChild(actions);
   document.body.appendChild(card);
@@ -3990,7 +4005,7 @@ if (window.api && typeof window.api.onUiHotUpdate === 'function') {
   window.api.onUiHotUpdate((bundle) => {
     if (!bundle || !bundle.files) return;
     window.__mbCloudUi = bundle.files;
-    const css = bundle.files['edge-theme.css'];
+    const css = bundle.files['chrome-theme.css'];
     if (typeof css === 'string' && css.length < 200000) {
       let el = document.getElementById('mb-cloud-ui-theme');
       if (!el) { el = document.createElement('style'); el.id = 'mb-cloud-ui-theme'; document.head.appendChild(el); }

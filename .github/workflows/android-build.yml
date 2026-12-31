@@ -1,6 +1,6 @@
 name: Build MoonBazaar Helper Android (debug + release APK)
 
-# 独立 Android 版本号（VERSION_NAME=1.0.1，tag android-v1.0.1），与桌面端 v1.0.x 完全隔离。
+# 独立 Android 版本号（VERSION_NAME=1.0.4，tag android-v1.0.4），与桌面端 v1.0.x 完全隔离。
 # 正式签名：必须使用 Secrets 中的 ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /
 # ANDROID_KEY_ALIAS=moonbazaar / ANDROID_KEY_PASSWORD；缺失时直接失败，绝不生成回退证书包。
 on:
@@ -96,7 +96,7 @@ jobs:
         run: |
           ./gradlew assembleArm64Release \
             -PsignMode=custom \
-            -PversionCode=103 \
+            -PversionCode=104 \
             -PintegrityCheck="$INTEGRITY_CHECK" \
             --no-configuration-cache --stacktrace
 
@@ -141,7 +141,7 @@ jobs:
             echo "::error::调试 APK 使用了 demo 证书"; exit 1
           fi
           {
-            echo "android_version=1.0.3"
+            echo "android_version=1.0.4"
             echo "package=com.moonbazaar.helper"
             echo "signing_cert_sha256=$CERT"
             echo "debug_cert_sha256=${DEBUG_CERT:-unknown}"

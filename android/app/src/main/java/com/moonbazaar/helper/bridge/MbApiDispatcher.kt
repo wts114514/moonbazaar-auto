@@ -21,6 +21,10 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.KeyFactory
+import java.security.MessageDigest
+import java.security.Signature
+import java.security.spec.X509EncodedKeySpec
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -39,16 +43,214 @@ class MbApiDispatcher(
 ) {
     companion object {
         const val CLOUD_BASE = "https://api.moonbazaar.de5.net"
-        const val ANDROID_VERSION = "android-v1.0.2"
+        const val ANDROID_VERSION = "android-v1.0.4"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+        private const val MANIFEST_PUBLIC_KEY =
+            "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeUD5F2SsjZbEAeMOqOVQ40dpHAM+borrxVZ/OADm3ly93dvG7S72wUAC3YrxVmwDZixLZaV9pQa71UGVluuyPw=="
     }
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
 
+    private data class HttpResult(val code: Int, val bytes: ByteArray)
+
+    private val downloads by lazy { MbDownloads(context) }
+    private val extensions by lazy { MbExtensions(context) }
+
     private fun cfg() = context.getSharedPreferences("mb_config", Context.MODE_PRIVATE)
     private fun devicePrefs() = context.getSharedPreferences("mb_device", Context.MODE_PRIVATE)
     private fun histPrefs() = context.getSharedPreferences("mb_history", Context.MODE_PRIVATE)
+    private fun proPrefs() = context.getSharedPreferences("mb_pro", Context.MODE_PRIVATE)
+    private fun profilesPrefs() = context.getSharedPreferences("mb_profiles", Context.MODE_PRIVATE)
+
+    private fun httpCall(
+        method: String,
+        path: String,
+        body: JSONObject? = null,
+        headers: Map<String, String> = emptyMap()
+    ): HttpResult {
+        val b = Request.Builder().url(CLOUD_BASE + path)
+            .header("X-Client", "Android")
+            .header("Accept", "application/json")
+        headers.forEach { (k, v) -> if (v.isNotBlank()) b.header(k, v) }
+        if (method == "POST") b.post((body ?: JSONObject()).toString().toRequestBody(JSON_MEDIA)) else b.get()
+        http.newCall(b.build()).execute().use { r ->
+            return HttpResult(r.code, r.body?.bytes() ?: ByteArray(0))
+        }
+    }
+
+    private fun parseObj(bytes: ByteArray): JSONObject =
+        runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrDefault(JSONObject())
+
+    private fun sha256Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    /** 校验服务端清单 ECDSA P-256 签名（signed_raw_b64 为被签名原文）。 */
+    private fun verifyManifest(json: JSONObject): Boolean {
+        val sigB64 = json.optString("signature", "")
+        val rawB64 = json.optString("signed_raw_b64", "")
+        if (sigB64.isBlank() || rawB64.isBlank()) return false
+        return runCatching {
+            val pub = KeyFactory.getInstance("EC")
+                .generatePublic(X509EncodedKeySpec(Base64.decode(MANIFEST_PUBLIC_KEY, Base64.DEFAULT)))
+            val v = Signature.getInstance("SHA256withECDSA")
+            v.initVerify(pub)
+            v.update(Base64.decode(rawB64, Base64.DEFAULT))
+            v.verify(Base64.decode(sigB64, Base64.DEFAULT))
+        }.getOrDefault(false)
+    }
+
+    private fun proToken(): String {
+        val p = proPrefs()
+        val tok = p.getString("token", "") ?: ""
+        val expAt = p.getLong("tokenExpAt", 0L)
+        return if (tok.isNotBlank() && System.currentTimeMillis() < expAt) tok else ""
+    }
+
+    private fun localProState(): JSONObject {
+        val cached = proPrefs().getString("last", "") ?: ""
+        val fromCache = runCatching { JSONObject(cached) }.getOrNull()
+        if (fromCache != null && fromCache.has("activated")) return fromCache
+        return JSONObject().put("activated", cfg().getBoolean("isPremium", false))
+            .put("isPro", cfg().getBoolean("isPremium", false))
+            .put("level", cfg().getString("premiumLevel", "free") ?: "free")
+            .put("permissions", JSONObject()).put("token", "")
+    }
+
+    private fun saveProState(data: JSONObject) {
+        val expSec = data.optLong("exp", 0L)
+        val expAt = if (expSec > 0) (expSec - 30L) * 1000L else System.currentTimeMillis() + 240_000L
+        proPrefs().edit()
+            .putString("token", data.optString("token", ""))
+            .putLong("tokenExpAt", expAt)
+            .putString("permissions", data.optJSONObject("permissions")?.toString() ?: "{}")
+            .putString("last", data.toString())
+            .apply()
+        val isPro = data.optBoolean("isPro") || data.optBoolean("activated")
+        cfg().edit().putBoolean("isPremium", isPro)
+            .putString("premiumLevel", data.optString("level", if (isPro) "pro" else "")).apply()
+    }
+
+    private fun proPerm(name: String): Boolean {
+        val perms = runCatching { JSONObject(proPrefs().getString("permissions", "{}") ?: "{}") }.getOrDefault(JSONObject())
+        return perms.optBoolean(name, false)
+    }
+
+    private fun loadProfiles(): JSONArray {
+        val raw = profilesPrefs().getString("items", "") ?: ""
+        val parsed = runCatching { JSONArray(raw) }.getOrNull()
+        if (parsed != null && parsed.length() > 0) return parsed
+        return JSONArray().put(JSONObject().put("id", "default").put("name", "默认 Profile")
+            .put("partition", "persist:default").put("note", "Keystore 加密会话 · 当前账号"))
+    }
+
+    private fun extensionsInstallZip(p: JSONObject): String {
+        return try {
+            val bytes = Base64.decode(p.optString("base64"), Base64.DEFAULT)
+            val opts = JSONObject().put("source", p.optString("source", "local-zip"))
+            val rec = extensions.installFromBytes(bytes, opts)
+            onEvent("extensions-changed", "{}")
+            ok("ok" to true, "extension" to rec)
+        } catch (e: Exception) {
+            ok("ok" to false, "error" to (e.message ?: "安装失败"))
+        }
+    }
+
+    private fun extensionsInstallFolder(p: JSONObject): String {
+        if (!extensions.devMode()) return ok("ok" to false, "error" to "请先开启开发者模式后再从本地文件夹安装")
+        return try {
+            val rec = extensions.installFromFolder(p.optString("folder").trim(), true)
+            onEvent("extensions-changed", "{}")
+            ok("ok" to true, "extension" to rec)
+        } catch (e: Exception) {
+            ok("ok" to false, "error" to (e.message ?: "安装失败"))
+        }
+    }
+
+    private fun storeDownloadInstall(p: JSONObject): String {
+        val id = p.optString("id")
+        if (!Regex("^[a-z0-9-]{3,64}$").matches(id)) return ok("ok" to false, "code" to "BAD_ID", "error" to "无效扩展 ID")
+        val devId = p.optString("deviceId").ifBlank { deviceId() }
+        // 1) 拉取并验签商店清单
+        val mRes = httpCall("GET", "/api/extensions/$id/manifest")
+        if (mRes.code != 200) return ok("ok" to false, "code" to "EXT_MANIFEST_MISSING", "error" to "无法获取扩展清单（HTTP ${mRes.code}）")
+        val manifest = parseObj(mRes.bytes)
+        if (!verifyManifest(manifest)) return ok("ok" to false, "code" to "EXT_SIGNATURE_INVALID", "error" to "扩展清单 ECDSA 验签失败")
+        val expectedSha = manifest.optString("sha256").ifBlank { p.optString("sha256") }
+        // 2) 下载扩展包（PRO 扩展由服务端强制校验 license）
+        val dRes = httpCall(
+            "GET", "/api/extensions/$id/download?deviceId=" + Uri.encode(devId), null,
+            mapOf("x-license-token" to proToken(), "x-device-id" to devId)
+        )
+        if (dRes.code == 403) {
+            val e = parseObj(dRes.bytes)
+            val code = e.optString("code", "PRO_REQUIRED")
+            return ok("ok" to false, "code" to code, "status" to 403, "error" to e.optString("error", "需要 PRO 授权"))
+        }
+        if (dRes.code != 200) {
+            val e = parseObj(dRes.bytes)
+            return ok("ok" to false, "code" to e.optString("code", "EXT_DOWNLOAD_FAILED"), "error" to e.optString("error", "扩展包下载失败（HTTP ${dRes.code}）"))
+        }
+        // 3) 包 SHA-256 校验
+        val actualSha = sha256Hex(dRes.bytes)
+        if (expectedSha.isBlank() || !actualSha.equals(expectedSha, ignoreCase = true)) {
+            return ok("ok" to false, "code" to "EXT_SHA_MISMATCH", "error" to "扩展包 SHA-256 校验失败")
+        }
+        // 4) 按 MV3 子集策略校验并安装
+        return try {
+            val opts = JSONObject()
+                .put("id", id)
+                .put("sha256", actualSha)
+                .put("source", "store")
+                .put("tier", manifest.optString("tier", "free"))
+                .put("requiresLicense", manifest.optBoolean("requiresLicense", false))
+            val rec = extensions.installFromBytes(dRes.bytes, opts)
+            onEvent("extensions-changed", "{}")
+            ok("ok" to true, "extension" to rec, "sha256" to actualSha)
+        } catch (e: Exception) {
+            ok("ok" to false, "code" to "EXT_INSTALL_FAILED", "error" to (e.message ?: "扩展安装失败"))
+        }
+    }
+
+    private fun proVerify(): String {
+        return try {
+            val res = httpCall("POST", "/api/license/verify", JSONObject().put("deviceId", deviceId()))
+            val data = parseObj(res.bytes)
+            if (res.code == 200 && data.has("activated")) {
+                saveProState(data)
+                data.toString()
+            } else {
+                val local = localProState()
+                local.put("offline", true).toString()
+            }
+        } catch (e: Exception) {
+            localProState().put("offline", true).toString()
+        }
+    }
+
+    private fun proCheck(scope: String): String {
+        val clean = scope.lowercase()
+        if (clean !in setOf("template-sync", "cloud-sync", "adfree", "stats")) {
+            return ok("ok" to false, "error" to "未知 PRO 范围: $scope")
+        }
+        return try {
+            val res = httpCall(
+                "POST", "/api/pro/$clean",
+                JSONObject().put("deviceId", deviceId()).put("licenseToken", proToken())
+            )
+            val data = parseObj(res.bytes)
+            if (res.code == 403) {
+                ok("ok" to false, "status" to 403, "code" to data.optString("code", "PRO_REQUIRED"),
+                    "error" to data.optString("error", "需要 PRO 授权"))
+            } else if (res.code == 200) {
+                data.toString()
+            } else {
+                ok("ok" to false, "status" to res.code, "error" to data.optString("error", "PRO 校验失败"))
+            }
+        } catch (e: Exception) {
+            ok("ok" to false, "error" to (e.message ?: "PRO 校验请求失败"))
+        }
+    }
 
     fun deviceId(): String {
         val p = devicePrefs()
@@ -152,7 +354,7 @@ class MbApiDispatcher(
             "terms-agreed" -> { cfg().edit().putBoolean("agreedToTerms", true).apply(); ok("success" to true) }
             "is-portable" -> ok("portable" to false)
             "get-system-theme" -> ok("dark" to ((context.resources.configuration.uiMode and 0x30) == 0x20))
-            "get-app-version" -> JSONObject.quote("1.0.3")
+            "get-app-version" -> JSONObject.quote("1.0.4")
             "get-min-version" -> JSONObject.quote("1.0.0")
             "get-language" -> JSONObject.quote(cfg().getString("language", "zh-CN") ?: "zh-CN")
             "set-language" -> { cfg().edit().putString("language", arg(args, 0, "zh-CN")).apply(); onEvent("language-changed", JSONObject.quote(arg(args, 0))); ok("success" to true) }
@@ -422,10 +624,90 @@ class MbApiDispatcher(
             "get-achievements" -> arr(listOf(JSONObject().put("id", "install").put("name", "已安装 MoonBazaar Helper").put("unlocked", true)))
             "unlock-achievement" -> ok("success" to true)
 
+            // ---------------- v1.0.22 浏览器能力：书签 / 下载 / 扩展 / 商店 / PRO / Profile ----------------
+            "bookmarks-get" -> MbBookmarks.list(context).toString()
+            "bookmarks-add" -> {
+                val p = argObj(args)
+                val url = p.optString("url").trim()
+                if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) err("仅支持 http/https 书签")
+                else {
+                    val rec = MbBookmarks.add(context, p.optString("title"), url)
+                    ok("ok" to true, "bookmark" to rec)
+                }
+            }
+            "bookmarks-remove" -> { MbBookmarks.remove(context, arg(args, 0)); ok("success" to true) }
+            "downloads-list" -> downloads.list().toString()
+            "downloads-dir" -> ok("dir" to downloads.dirPath())
+            "downloads-open" -> downloads.open(arg(args, 0)).toString()
+            "downloads-delete" -> downloads.delete(arg(args, 0)).toString()
+            "downloads-resume" -> downloads.resume(arg(args, 0)).toString()
+            "extensions-list" -> extensions.list().toString()
+            "extensions-dev-mode" -> extensions.devMode().toString()
+            "extensions-set-dev-mode" -> {
+                val on = runCatching { args.getBoolean(0) }.getOrDefault(arg(args, 0) == "true")
+                ok("success" to true, "devMode" to extensions.setDevMode(on))
+            }
+            "extensions-inspect-zip" -> extensions.inspectZip(argObj(args).optString("base64")).toString()
+            "extensions-install-zip" -> extensionsInstallZip(argObj(args))
+            "extensions-install-folder" -> extensionsInstallFolder(argObj(args))
+            "extensions-toggle" -> {
+                val p = argObj(args)
+                val rec = extensions.setEnabled(p.optString("id"), p.optBoolean("enabled", true))
+                if (rec == null) ok("ok" to false, "error" to "扩展不存在")
+                else { onEvent("extensions-changed", "{}"); ok("ok" to true, "enabled" to rec.optBoolean("enabled", true)) }
+            }
+            "extensions-uninstall" -> {
+                val removed = extensions.uninstall(arg(args, 0))
+                if (removed) onEvent("extensions-changed", "{}")
+                ok("ok" to removed)
+            }
+            "extensions-permissions" -> extensions.permissions(arg(args, 0))?.toString() ?: err("扩展不存在")
+            "extensions-import-crx" -> ok("ok" to false, "code" to "CRX_UNSUPPORTED",
+                "error" to "Android WebView 不支持 CRX 扩展导入，请使用 ZIP / 本地文件夹（MV3 子集）或扩展商店")
+            "store-list" -> {
+                val res = httpCall("GET", "/api/extensions/list")
+                val data = parseObj(res.bytes)
+                if (res.code == 200 && data.has("extensions")) data.toString()
+                else ok("ok" to false, "error" to data.optString("error", "商店暂不可用（HTTP ${res.code}）"))
+            }
+            "store-manifest" -> {
+                val id = arg(args, 0)
+                if (!Regex("^[a-z0-9-]{3,64}$").matches(id)) err("无效扩展 ID")
+                else {
+                    val res = httpCall("GET", "/api/extensions/$id/manifest")
+                    val data = parseObj(res.bytes)
+                    if (res.code != 200) ok("ok" to false, "error" to data.optString("error", "无法获取扩展清单（HTTP ${res.code}）"))
+                    else if (!verifyManifest(data)) ok("ok" to false, "code" to "EXT_SIGNATURE_INVALID", "error" to "扩展清单 ECDSA 验签失败")
+                    else data.put("verified", true).toString()
+                }
+            }
+            "store-download-install" -> storeDownloadInstall(argObj(args))
+            "pro-verify" -> proVerify()
+            "pro-check" -> proCheck(arg(args, 0, "stats"))
+            "browser-profiles" -> loadProfiles().toString()
+            "browser-profile-create" -> {
+                if (!proPerm("multiProfile")) {
+                    ok("ok" to false, "code" to "PRO_REQUIRED", "error" to "多 Profile 为 PRO 功能，请先激活 PRO 授权")
+                } else {
+                    val p = argObj(args)
+                    val name = p.optString("name").trim().ifBlank { "Profile " + (loadProfiles().length() + 1) }
+                    val id = "p-" + UUID.randomUUID().toString().replace("-", "").take(10)
+                    val list = loadProfiles()
+                    if (list.length() >= 12) ok("ok" to false, "error" to "Profile 数量已达上限（12）")
+                    else {
+                        val rec = JSONObject().put("id", id).put("name", name.take(40))
+                            .put("partition", "persist:profile-$id").put("note", "独立 Cookie 隔离槽 · Keystore 会话隔离")
+                        list.put(rec)
+                        profilesPrefs().edit().putString("items", list.toString()).apply()
+                        ok("ok" to true, "profile" to rec)
+                    }
+                }
+            }
+
             // ---------------- 原生标签桥 ----------------
             "android-layout" -> ok("tablet" to (context.resources.configuration.smallestScreenWidthDp >= 600),
                 "orientation" to context.resources.configuration.orientation.toString(), "version" to ANDROID_VERSION)
-            "android-open-ai", "android-open-settings" -> ok("success" to true)
+            "android-open-ai", "android-open-settings", "android-toast" -> ok("success" to true)
             "webview-eval", "webview-action", "android-register-webview", "android-unregister-webview",
             "android-webview-load", "android-set-active-webview" -> ok("success" to true)
 
