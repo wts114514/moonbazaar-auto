@@ -85,7 +85,7 @@ jobs:
           echo "cert_sha256=$CERT" >> "$GITHUB_OUTPUT"
           echo "signing_cert_sha256=$CERT"
 
-      - name: Unit tests (JVM: ECDSA 验签 / URL 规则 / 解析)
+      - name: "Unit tests (JVM: ECDSA 验签 / URL 规则 / 解析)"
         working-directory: android
         run: ./gradlew :app:testArm64DebugUnitTest --no-configuration-cache --stacktrace
 
