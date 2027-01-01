@@ -1,4 +1,4 @@
-/* MoonBazaar Helper Android 宿主桥 v1.0.6
+/* MoonBazaar Helper Android 宿主桥 v1.0.7
  * 把桌面端 window.api（camelCase 名称、与 preload.js 完全一致）与 <webview> 语义映射到原生实现。
  * 修正项：
  *  - window.api 方法名与桌面 preload 对齐（此前仅暴露 kebab 通道名，渲染层调用全为 undefined）
@@ -266,8 +266,17 @@
     return document.querySelector('.webview-wrapper.active .pane-main mb-webview') ||
       document.querySelector('.webview-wrapper.active .webview-pane.active-pane mb-webview') || null;
   }
+  // v1.0.7：每个标签都常驻一个隐藏的 .pane-split <mb-webview>。只有 wrapper 真正处于 .split 模式
+  // （桌面端分屏且副窗格已加载 http(s)）时才把它当作副窗格上报，否则手机会被原生切成左右 50/50
+  // ——左半页被挤成窄竖条、右半空白。
   function splitWebview() {
-    return document.querySelector('.webview-wrapper.active .pane-split mb-webview') || null;
+    const wrap = document.querySelector('.webview-wrapper.active.split');
+    if (!wrap) return null;
+    const sp = wrap.querySelector('.pane-split mb-webview');
+    if (!sp || !sp._id) return null;
+    const src = String(sp.src || '');
+    if (!src || src === 'about:blank') return null;
+    return sp;
   }
   function overlayBlocking() {
     for (const s of BLOCKING_SELECTORS) { if (document.querySelector(s)) return true; }
@@ -289,8 +298,9 @@
   let lastUiState = '';
   function syncViewport() {
     if (!bridge || typeof bridge.setViewport !== 'function') return;
-    const pane = document.querySelector('.webview-wrapper.active .webview-pane.active-pane') ||
-      document.querySelector('.webview-wrapper.active .pane-main') ||
+    // v1.0.7：覆盖区几何取整个标签 wrapper（单标签=整行；分屏=整行，原生内部再左右 50/50 分给两个 WebView）。
+    // v1.0.6 取 active-pane 宽度，分屏时只把一半宽度交给原生容器。
+    const pane = document.querySelector('.webview-wrapper.active') ||
       document.getElementById('webview-container');
     if (!pane) return;
     const visible = !nativeHidden();

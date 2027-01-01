@@ -14,11 +14,11 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Android 心跳上报（云端统计识别 X-Client: Android / platform=Android / app_version=android-v1.0.6）。
+ * Android 心跳上报（云端统计识别 X-Client: Android / platform=Android / app_version=android-v1.0.7）。
  * 复用与桌面端一致的 HMAC-SHA256 签名契约，失败仅记日志，不影响业务。
  */
 object AndroidHeartbeat {
-    const val APP_VERSION = "android-v1.0.6"
+    const val APP_VERSION = "android-v1.0.7"
     const val PLATFORM = "Android"
 
     private val executor = Executors.newSingleThreadExecutor()

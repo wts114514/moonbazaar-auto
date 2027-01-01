@@ -1,4 +1,4 @@
-/* MoonBazaar Helper Android · 手机版 Chrome 风格外壳 v1.0.6
+/* MoonBazaar Helper Android · 手机版 Chrome 风格外壳 v1.0.7
  * 结构：顶部地址栏（主页 / 站点信息 + 标题 + 加载进度 / AI / 刷新 / 新建标签 / 标签数 / 菜单）
  *       + 标签网格（预览 / 切换 / 关闭 / 新建）+ 圆角菜单面板 + 全屏二级页（历史/下载/书签/扩展/商店/浏览器设置）
  *       + 平板左侧标签栏与分屏工具。
@@ -920,6 +920,7 @@
       '<div class="mc-card mc-form">' +
       '<label class="mc-field"><span>首页地址</span><input id="mc-set-home" type="url" value="' + esc(cfg.browserHome || HOME_FALLBACK) + '" placeholder="' + HOME_FALLBACK + '"></label>' +
       '<label class="mc-field mc-row-between"><span><b>启动时恢复上次标签页</b><small>关闭时冷启动仅打开首页</small></span><input id="mc-set-restore" type="checkbox"' + ((cfg.restoreTabs || cfg.autoRestoreTabs) ? ' checked' : '') + '></label>' +
+      '<label class="mc-field mc-row-between"><span><b>桌面版网站</b><small>仅对新标签页生效；默认使用 Android 移动 UA，开启后使用桌面 UA</small></span><input id="mc-set-desktop" type="checkbox"' + ((cfg.desktopUA === true || cfg.desktopUA === 'true') ? ' checked' : '') + '></label>' +
       '<label class="mc-field"><span>默认搜索引擎</span><select id="mc-set-engine"><option value="bing"' + (eng === 'bing' ? ' selected' : '') + '>Bing</option><option value="google"' + (eng === 'google' ? ' selected' : '') + '>Google</option><option value="baidu"' + (eng === 'baidu' ? ' selected' : '') + '>百度</option></select></label>' +
       '<button id="mc-set-save" class="mc-btn primary" type="button">保存设置</button>' +
       '</div>' +
@@ -933,7 +934,7 @@
     $('#mc-set-save').onclick = async () => {
       let home = String($('#mc-set-home').value || '').trim();
       if (!isHttp(home)) home = HOME_FALLBACK;
-      const patch = { browserHome: home, restoreTabs: !!$('#mc-set-restore').checked, defaultSearchEngine: $('#mc-set-engine').value || 'bing' };
+      const patch = { browserHome: home, restoreTabs: !!$('#mc-set-restore').checked, desktopUA: !!$('#mc-set-desktop').checked, defaultSearchEngine: $('#mc-set-engine').value || 'bing' };
       await api.setConfigBatch(patch);
       state.cfg = Object.assign({}, state.cfg, patch);
       toast('✅ 设置已保存');

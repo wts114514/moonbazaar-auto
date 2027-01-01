@@ -40,4 +40,35 @@ class MbWebProbeTest {
         assertEquals(52, MbWebProbe.cssToPx(52, -3f))
         assertEquals(52, MbWebProbe.cssToPx(52, Float.NaN))
     }
+
+    private val desktopUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36"
+    private val mobileUa = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36"
+    private val suffix = " MoonBazaarHelper/Android android-v1.0.7"
+
+    @Test
+    fun userAgent_defaultsToAndroidMobile_ignoringDesktopUaFromRenderer() {
+        val ua = MbWebProbe.userAgent(mobileUa, desktopUa, false, suffix)
+        assertTrue(ua.startsWith(mobileUa))
+        assertFalse(ua.contains("Windows NT"))
+        assertTrue(ua.endsWith(suffix))
+    }
+
+    @Test
+    fun userAgent_desktopMode_usesPassedDesktopUa() {
+        val ua = MbWebProbe.userAgent(mobileUa, desktopUa, true, suffix)
+        assertEquals(desktopUa + suffix, ua)
+    }
+
+    @Test
+    fun userAgent_blankMobileDefault_fallsBackToMobileNotDesktop() {
+        val ua = MbWebProbe.userAgent("", desktopUa, false, suffix)
+        assertTrue(ua.startsWith(MbWebProbe.MOBILE_FALLBACK_UA))
+        assertFalse(ua.contains("Windows NT"))
+    }
+
+    @Test
+    fun userAgent_desktopModeWithoutDesktopUa_keepsMobile() {
+        val ua = MbWebProbe.userAgent(mobileUa, "", true, suffix)
+        assertTrue(ua.startsWith(mobileUa))
+    }
 }

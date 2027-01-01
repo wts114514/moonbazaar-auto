@@ -93,7 +93,7 @@ class MbTabManager(
         private const val LOAD_TIMEOUT_MS = 30_000L
         private const val BLANK_PROBE_DELAY_MS = 1_600L
         private const val MAX_BLANK_PROBES = 2
-        private const val UA_SUFFIX = " MoonBazaarHelper/Android android-v1.0.6"
+        private const val UA_SUFFIX = " MoonBazaarHelper/Android android-v1.0.7"
         private const val PROBE_JS =
             "(function(){try{var b=document.body;var t=(b&&b.innerText)?String(b.innerText).replace(/\\s+/g,''):'';" +
                 "return {href:String(location.href||''),title:String(document.title||''),ready:String(document.readyState||'')," +
@@ -169,10 +169,19 @@ class MbTabManager(
         container.post { renderContainer() }
     }
 
+    /** 分屏仅在平板横屏生效（与外壳平板布局条件一致）；手机竖屏永远单标签占满 MATCH_PARENT。 */
+    private fun splitAllowed(): Boolean {
+        val c = host.resources.configuration
+        return c.smallestScreenWidthDp >= 600 &&
+            c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    }
+
     /** 分屏对：mainId 全屏主窗格，splitId 为同标签副窗格（空串表示退出分屏）。 */
     fun setSplitPair(mainId: String?, split: String?) {
         val m = mainId?.takeIf { it.isNotBlank() }
-        val s = split?.takeIf { it.isNotBlank() && it != m }
+        val raw = split?.takeIf { it.isNotBlank() && it != m }
+        // v1.0.7：忽略非平板横屏 / 未知 WebView 的分屏请求，避免手机页面被切成左右 50/50
+        val s = if (raw != null && splitAllowed() && (tabs.containsKey(raw) || panes.containsKey(raw))) raw else null
         if (m != null && m != activeId) activeId = m
         if (splitId == s) return
         splitId = s
@@ -438,13 +447,15 @@ class MbTabManager(
         isHorizontalScrollBarEnabled = false
         isVerticalScrollBarEnabled = true
 
-        // ---------- 第一步：配置 WebSettings（JS / DOM storage / database / mixed content / cache / UA） ----------
+        // ---------- 第一步：配置 WebSettings（JS / DOM storage / database / mixed content / viewport / cache / UA） ----------
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.databaseEnabled = true
         settings.loadsImagesAutomatically = true
-        settings.useWideViewPort = false
-        settings.loadWithOverviewMode = false
+        // 响应式视口：遵循页面 <meta name="viewport">（width=device-width, initial-scale=1），不强制放大/缩小
+        settings.useWideViewPort = true
+        settings.loadWithOverviewMode = true
+        settings.textZoom = 100
         settings.javaScriptCanOpenWindowsAutomatically = false
         settings.setSupportMultipleWindows(false)
         // 兼容模式会拦截 https 页面里的 http 脚本 / XHR / iframe，站点资源混合时表现为一直加载
@@ -452,12 +463,19 @@ class MbTabManager(
         settings.cacheMode = WebSettings.LOAD_DEFAULT
         settings.setSupportZoom(true)
         settings.builtInZoomControls = false
+        settings.displayZoomControls = false
         CookieManager.getInstance().setAcceptCookie(true)
-        settings.userAgentString = (userAgent.ifBlank { settings.userAgentString }) + UA_SUFFIX
+        // v1.0.7：默认使用系统 Android 移动 UA；renderer 传入的桌面 UA 仅在用户开启「桌面版网站」时使用
+        val desktopMode = context.getSharedPreferences("mb_config", Context.MODE_PRIVATE)
+            .getString("desktopUA", "false") == "true"
+        val mobileUa = runCatching { WebSettings.getDefaultUserAgent(context) }.getOrNull().orEmpty()
+        settings.userAgentString = MbWebProbe.userAgent(mobileUa, userAgent, desktopMode, UA_SUFFIX)
         addJavascriptInterface(AiJsBridge(this, aiRepo, integrityAllowed), AiJsBridge.NAME)
         addJavascriptInterface(MbTabBridge(shellBridge), "MbNative")
         Log.d(TAG, "[$id] WebSettings ready: js=${settings.javaScriptEnabled} dom=${settings.domStorageEnabled} " +
-            "db=${settings.databaseEnabled} mixed=ALWAYS_ALLOW cache=LOAD_DEFAULT ua=${settings.userAgentString}")
+            "db=${settings.databaseEnabled} mixed=ALWAYS_ALLOW wideViewPort=${settings.useWideViewPort} " +
+            "overview=${settings.loadWithOverviewMode} textZoom=${settings.textZoom} desktopUA=$desktopMode " +
+            "ua=${settings.userAgentString}")
 
         // ---------- 第二步：绑定 WebViewClient / WebChromeClient / DownloadListener（全部绑定完成前不触发 loadUrl） ----------
         setDownloadListener(object : DownloadListener {

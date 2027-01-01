@@ -19,4 +19,18 @@ object MbWebProbe {
         val d = if (density.isFinite() && density > 0f) density else 1f
         return Math.round(cssPx * d)
     }
+
+    /** 系统 UA 获取失败时的移动端兜底（绝不回退到桌面 UA）。 */
+    const val MOBILE_FALLBACK_UA =
+        "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
+
+    /**
+     * 标签页 UA：默认使用 Android WebView 的移动 UA（忽略 renderer 传入的桌面 UA）；
+     * 只有用户明确开启「桌面版网站」且桌面 UA 非空时才使用桌面 UA。
+     */
+    fun userAgent(mobileDefault: String, passedDesktop: String, desktopMode: Boolean, suffix: String): String {
+        val base = if (desktopMode && passedDesktop.isNotBlank()) passedDesktop
+        else mobileDefault.ifBlank { MOBILE_FALLBACK_UA }
+        return base + suffix
+    }
 }

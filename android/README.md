@@ -1,6 +1,17 @@
 # MoonBazaar Helper（Android）
 
-MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应用名 `MoonBazaar Helper`，当前版本 `android-v1.0.6`。支持 Android 10（API 29）及以上。
+MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应用名 `MoonBazaar Helper`，当前版本 `android-v1.0.7`。支持 Android 10（API 29）及以上。
+
+## v1.0.7 修复（登录页/响应式排版异常：左窄条 + 大字 + 右侧大片空白）
+
+- **根因**：`renderer.js` 每个标签都常驻一个隐藏的 `.pane-split <mb-webview>`（单标签时 CSS `display:none`）。`android-bridge.js` 的 `splitWebview()` 无条件按 `.webview-wrapper.active .pane-split mb-webview` 查询并把它当作分屏副窗格上报，原生 `MbTabManager.setSplitPair` 照单全收 → 原生容器把整屏切成左右 50/50：左半显示主页面（物理宽度只有半屏，CSS 视口约 196px，移动端布局塌缩成窄竖条、文字被放大/换行、元素重叠），右半是未加载的空副窗格（白屏）。
+- **修复**：
+  - 页面侧 `splitWebview()` 只在 `.webview-wrapper.active.split` 且副窗格已设置非 `about:blank` 的 http(s) 地址时才返回；`syncViewport` 改为取整个 `.webview-wrapper.active` 的几何（单标签=整行，分屏=整行宽度，原生内部再左右 50/50）。
+  - 原生 `MbTabManager.setSplitPair` 增加 `splitAllowed()`：仅 `smallestScreenWidthDp >= 600` 且横屏（平板横屏）才接受副窗格；手机竖屏无论 JS 传什么都保持单标签 `MATCH_PARENT`。
+  - `WebSettings`：`useWideViewPort = true`、`loadWithOverviewMode = true`、`textZoom = 100`、`builtInZoomControls = false`、`displayZoomControls = false`，遵循页面 `<meta name="viewport" content="width=device-width, initial-scale=1">`，不强制缩放。
+  - UA：默认使用 `WebSettings.getDefaultUserAgent(context)` 的 Android 移动 UA（忽略 renderer 传入的桌面 Windows UA），仅当用户开启「浏览器设置 → 桌面版网站」（`desktopUA`）时使用桌面 UA（对新标签页生效）。
+  - 样式隔离复核：`android.css` / `mchrome.css` 只在 shell（`assets/mbui/index.html`）加载，不注入站点页面；`preload-inject.js` 只在 `mb_tool_zoom != 100` 时设置 `documentElement.style.zoom`，默认不修改页面 `html/body` 宽高、字号、transform。
+- **测试**：`MbWebProbeTest` 新增 4 例 UA 选择测试；`tools/test-android-bridge.cjs` 新增单/分屏上报守卫 5 步断言（单标签/隐藏副窗格/`about:blank`/真分屏/退出分屏），并用 `tools/verify-android-v107.js` 做静态锚点与线上校验。
 
 ## v1.0.6 修复（真机白屏）
 
@@ -55,8 +66,8 @@ MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应�
 ```bash
 ./gradlew :app:assembleArm64Release \
   -PsignMode=custom \
-  -PversionCode=106 \
-  -PversionName=1.0.6 \
+  -PversionCode=107 \
+  -PversionName=1.0.7 \
   -PintegrityCheck=true
 ```
 
