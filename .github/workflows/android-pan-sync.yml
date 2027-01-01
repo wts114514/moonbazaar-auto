@@ -43,16 +43,16 @@ jobs:
 
       - name: Upload to pan (R2) and update market latest
         env:
-          R2PAN_SYNC_TOKEN: ${{ secrets.R2PAN_SYNC_TOKEN }}
+          PAN_ANDROID_SYNC_TOKEN: ${{ secrets.PAN_ANDROID_SYNC_TOKEN }}
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
           set -euo pipefail
-          test -n "$R2PAN_SYNC_TOKEN"
+          test -n "$PAN_ANDROID_SYNC_TOKEN"
           SHA=$(sha256sum app-arm64-release.apk | awk '{print $1}')
           SIZE=$(stat -c%s app-arm64-release.apk)
           echo "apk sha256=$SHA size=$SIZE"
           HTTP=$(curl -sS --retry 3 --retry-delay 5 -X POST "https://cloud-r2pan.1095370262.workers.dev/api/sync/android" \
-            -H "Authorization: Bearer ${R2PAN_SYNC_TOKEN}" \
+            -H "Authorization: Bearer ${PAN_ANDROID_SYNC_TOKEN}" \
             -H "X-Android-Version: ${VERSION}" \
             -H "X-Android-Tag: ${TAG}" \
             -H "X-Android-Sha256: ${SHA}" \
