@@ -1,6 +1,16 @@
 # MoonBazaar Helper（Android）
 
-MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应用名 `MoonBazaar Helper`，当前版本 `android-v1.0.5`。支持 Android 10（API 29）及以上。
+MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应用名 `MoonBazaar Helper`，当前版本 `android-v1.0.6`。支持 Android 10（API 29）及以上。
+
+## v1.0.6 修复（真机白屏）
+
+- **根因**：`android-bridge.js` 用 `customElements.define('webview', …)` 注册标签元素，而 Chromium Custom Elements 规范要求自定义元素名必须包含连字符，注册时抛 `SyntaxError` 并中断整个桥接脚本 —— 之后的 `window.__mcBridge`、视口同步循环与当前 WebView 上报全部没有执行，原生多标签 WebView 从未被创建/加载，只显示外壳里的空白占位与蓝色焦点框（地址栏回退标题「新标签页」、域名 `moonbazaar.xyz`）。
+- **修复**：标签改为合法的 `mb-webview`（同步脚本把 `renderer.js` 的 `<webview>` 与 `querySelector('webview')`、`index.html` 的标签 CSS 统一改写为 `mb-webview`），自定义元素注册移到脚本末尾并包 try/catch；`exists` 任何异常都不再影响 `__mcBridge` 与视口同步。
+- **覆盖区几何**：`MbShellBridge.setViewport` 原先把 CSS px 误除以 density，已改为乘以 density（`MbWebProbe.cssToPx`），原生覆盖区与网页区域精确对齐。
+- **调试与失败兜底**：`MbTabManager` 在每个阶段写 `Log.d/w/e(TAG=MbWeb)`（URL、HTTP 状态、SSL 错误、`onConsoleMessage` JS 错误、`onPageFinished` 时 DOM 长度）；`onPageFinished` 后探测 DOM，正文为空且 HTML 极短时延时复检两次后判空白页上报失败页；`onReceivedError` 主框架失败显示失败页、子资源失败仅记录日志；`onReceivedHttpError`、`onReceivedSslError`、30 秒超时同样进入失败页（重试 / 系统浏览器 / 关闭）；主框架每次加载只上报一次失败。
+- **网络配置**：保留 `INTERNET` 权限与 `network_security_config`（全局禁明文，仅放行 `moonbazaar.xyz` 及子域、`localhost`、`127.0.0.1`）；线上页面静态资源与登录跳转（`id.zlexq.com`）均为 HTTPS，无需放开第三方明文域名。
+- **调试开关**：`WebView.setWebContentsDebuggingEnabled(true)` 仅在 debuggable 包（debug）开启，release 包保持关闭。
+- **测试**：新增 `MbWebProbeTest`（空白页判定、CSS→物理像素换算）与 `tools/test-android-bridge.cjs`（按 Chromium 规则模拟 `customElements.define`，验证 `android-bridge.js` 不抛异常、`mb-webview` 注册、`registerWebview` / `loadWebview` / `setViewport` 调用链）。
 
 ## v1.0.5 修复
 
@@ -12,7 +22,7 @@ MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应�
 ## 架构
 
 - **手机版 Chrome 风格外壳**：`app/src/main/assets/mbui/mchrome.js` / `mchrome.css` 重做 Android UI —— 顶部胶囊地址栏（主页 / 站点信息 + 标题 + 加载进度 / AI / 刷新 / 新建标签 / 标签数 / 菜单）、标签网格（页面缩略图预览 / 切换 / 关闭 / 新建）、底部圆角菜单面板（8 宫格 + 功能列表）、全屏二级页（历史 / 下载 / 书签 / 扩展管理 / 扩展商店 / 浏览器设置与 Profile）；平板（≥600dp 或横屏）自动切换为左侧标签栏 + 分屏工具。旧版外壳文件已全部移除。
-- **桌面同源 UI**：`app/src/main/assets/mbui/` 与桌面 v1.0.22 共用 `index.html` / `renderer.js` / `preload-inject.js`；通过 `android-bridge.js`、`android.css` 把桌面 `window.api`（camelCase 与 `preload.js` 同名同参）与 `<webview>` 语义映射到原生实现。
+- **桌面同源 UI**：`app/src/main/assets/mbui/` 与桌面 v1.0.22 共用 `index.html` / `renderer.js` / `preload-inject.js`；通过 `android-bridge.js`、`android.css` 把桌面 `window.api`（camelCase 与 `preload.js` 同名同参）与 `<mb-webview>`（桌面 `<webview>` 的 Android 等价标签）语义映射到原生实现。
 - **云端 UI/插件/配置热更新**：`bridge/MbHotUpdate.kt` 异步拉取 `https://api.moonbazaar.de5.net/ui/android/manifest.json`，使用内置公钥做 ECDSA P-256 验签并逐文件校验 SHA-256 后缓存到应用私有目录；断网、验签失败或哈希不匹配时静默回退内置资源，不白屏、不崩溃、不触发完整性告警。云端仅下发公开 UI/主题 CSS/菜单配置/公告/插件清单，绝不下发凭据或核心算法。
 - **原生桥接层**：`app/src/main/java/com/moonbazaar/helper/bridge/`
   - `MbShellBridge.kt`：桌面 shell 与原生能力的双向桥（回调统一走 `window.__mbNativeHooks`，base64 UTF-8 传输；快照 / 脚本执行 / 原生 Toast / 文件选择 / 浮层与返回键状态）；
@@ -45,8 +55,8 @@ MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应�
 ```bash
 ./gradlew :app:assembleArm64Release \
   -PsignMode=custom \
-  -PversionCode=105 \
-  -PversionName=1.0.5 \
+  -PversionCode=106 \
+  -PversionName=1.0.6 \
   -PintegrityCheck=true
 ```
 

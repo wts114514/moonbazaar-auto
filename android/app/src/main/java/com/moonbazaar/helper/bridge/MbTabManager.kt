@@ -10,8 +10,10 @@ import android.net.http.SslError
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.JavascriptInterface
@@ -41,15 +43,20 @@ import java.io.ByteArrayOutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * 多标签原生 WebView 管理器：每个标签独立 WebView / Cookie / 历史，切回不丢页面；支持平板分屏与下载/扩展注入。
  *
- * v1.0.5：
- *  - 统一按「配置 WebSettings → 绑定 WebViewClient / WebChromeClient / DownloadListener / JS 接口 → 最后 loadUrl」初始化；
- *  - MIXED_CONTENT_ALWAYS_ALLOW，避免 https 页面内 http 脚本/XHR 被兼容模式拦截导致一直转圈；
- *  - onReceivedError / onReceivedHttpError / onReceivedSslError 与 30s 加载超时兜底，统一上报 webview-load-failed，绝不无限转圈；
- *  - 标签 WebView 补齐 JS 弹窗（alert/confirm/prompt）与文件选择，网页交互不会被静默卡住。
+ * v1.0.6（真机白屏修复）：
+ *  - 原生标签 WebView 从未被创建：android-bridge.js 的 customElements.define('webview') 因标签名不含连字符抛
+ *    SyntaxError，中断脚本导致 __mcBridge 与视口同步从未初始化。页面侧已改为合法的 mb-webview；
+ *    此处配合补齐加载诊断：每个阶段写 Log（TAG=MbWeb），便于 logcat 定位 URL / HTTP / SSL / JS 错误 / DOM 长度；
+ *  - 严格顺序：createWebView 内「WebSettings（JS/DOM/database/mixed content/cache/UA）→ Client/ChromeClient/
+ *    DownloadListener/JS 接口 → 最后 loadUrl」，内部 loadInternal 是唯一发起加载入口；
+ *  - 失败兜底：onReceivedError（主框架失败页、子资源仅记录）、onReceivedHttpError、onReceivedSslError、
+ *    onPageFinished 后 DOM 空白探测（两次延时复检仍空白判失败）、30 秒加载超时，统一上报 webview-load-failed；
+ *  - 主框架任意失败只上报一次，避免重复弹失败页 / 失败页被覆盖。
  */
 class MbTabManager(
     private val host: MainActivity,
@@ -67,6 +74,11 @@ class MbTabManager(
     private val snapCache = ConcurrentHashMap<String, Pair<Long, String>>()
     private val loadingIds = ConcurrentHashMap.newKeySet<String>()
     private val timeoutRuns = ConcurrentHashMap<String, Runnable>()
+    /** 当前一次加载已上报过失败（每个标签只在一次加载里上报一次，重试/新加载时清除）。 */
+    private val failedIds = ConcurrentHashMap.newKeySet<String>()
+    private val blankRuns = ConcurrentHashMap<String, Runnable>()
+    private val probeTokens = ConcurrentHashMap<String, Long>()
+    private val probeSeq = AtomicLong(0)
     private val mainHandler = Handler(Looper.getMainLooper())
     private var activeId: String? = null
     private var splitId: String? = null
@@ -77,8 +89,18 @@ class MbTabManager(
     }
 
     companion object {
+        const val TAG = "MbWeb"
         private const val LOAD_TIMEOUT_MS = 30_000L
-        private const val UA_SUFFIX = " MoonBazaarHelper/Android android-v1.0.5"
+        private const val BLANK_PROBE_DELAY_MS = 1_600L
+        private const val MAX_BLANK_PROBES = 2
+        private const val UA_SUFFIX = " MoonBazaarHelper/Android android-v1.0.6"
+        private const val PROBE_JS =
+            "(function(){try{var b=document.body;var t=(b&&b.innerText)?String(b.innerText).replace(/\\s+/g,''):'';" +
+                "return {href:String(location.href||''),title:String(document.title||''),ready:String(document.readyState||'')," +
+                "textLen:t.length,bodyHtmlLen:b?b.innerHTML.length:0," +
+                "docHtmlLen:document.documentElement?document.documentElement.outerHTML.length:0," +
+                "images:document.images?document.images.length:0,scripts:document.scripts?document.scripts.length:0};" +
+                "}catch(e){return {error:String(e&&e.message||e)};}})()"
     }
 
     fun register(id: String, pane: String, userAgent: String) {
@@ -86,12 +108,12 @@ class MbTabManager(
         panes[id] = pane
         container.post {
             if (tabs.containsKey(id)) return@post
-            // 顺序：createWebView 内部完成「配置 → 绑定 Client」，之后再 loadUrl
+            // 顺序：createWebView 内部完成「配置 WebSettings → 绑定 Client / ChromeClient / Listener / JS 接口」
             val wv = createWebView(id, userAgent)
             tabs[id] = wv
             shellBridge.emit("tab-registered", JSONObject().put("id", id).put("pane", pane).toString())
             val pending = pendingLoads.remove(id)
-            if (!pending.isNullOrBlank()) loadInternal(wv, pending)
+            if (!pending.isNullOrBlank()) loadInternal(id, wv, pending)
             if (activeId == id || splitId == id) renderContainer()
         }
     }
@@ -100,6 +122,8 @@ class MbTabManager(
         pendingLoads.remove(id)
         snapCache.remove(id)
         clearLoadTimeout(id)
+        cancelBlankProbe(id)
+        failedIds.remove(id)
         val wv = tabs.remove(id)
         panes.remove(id)
         if (activeId == id) activeId = null
@@ -125,12 +149,18 @@ class MbTabManager(
             pendingLoads[id] = safe
             return
         }
-        container.post { loadInternal(wv, safe) }
+        container.post { if (tabs[id] === wv) loadInternal(id, wv, safe) }
     }
 
-    /** 仅在 Client 全部绑定后调用：任何 loadUrl 都必须走这里。 */
-    private fun loadInternal(wv: WebView, url: String) {
-        runCatching { wv.loadUrl(rewriteSurveyUrl(url)) }
+    /** 仅在 WebSettings 与全部 Client/Listener/JS 接口绑定完成后调用：任何 loadUrl 都必须走这里。 */
+    private fun loadInternal(id: String, wv: WebView, url: String) {
+        val target = rewriteSurveyUrl(url.trim().ifBlank { AppConfig.SITE_HOME_URL })
+        failedIds.remove(id)
+        cancelBlankProbe(id)
+        armLoadTimeout(id, wv)
+        Log.d(TAG, "[$id] loadUrl -> $target")
+        runCatching { wv.loadUrl(target) }
+            .onFailure { emitLoadFailed(id, target, -1, "无法发起加载：${it.message ?: "未知异常"}") }
     }
 
     fun setActive(id: String?) {
@@ -192,12 +222,16 @@ class MbTabManager(
                 "back" -> if (wv.canGoBack()) wv.goBack()
                 "forward" -> if (wv.canGoForward()) wv.goForward()
                 "reload" -> {
+                    failedIds.remove(id)
+                    cancelBlankProbe(id)
+                    Log.d(TAG, "[$id] reload ${wv.url ?: ""}")
                     wv.reload()
                     armLoadTimeout(id, wv)
                 }
                 "stop" -> {
                     wv.stopLoading()
                     clearLoadTimeout(id)
+                    cancelBlankProbe(id)
                     emitProgress(id, 100, false)
                 }
                 "zoom" -> runCatching { wv.settings.textZoom = arg.toIntOrNull()?.coerceIn(50, 200) ?: 100 }
@@ -264,7 +298,11 @@ class MbTabManager(
     fun destroyAll() {
         timeoutRuns.values.forEach { runCatching { mainHandler.removeCallbacks(it) } }
         timeoutRuns.clear()
+        blankRuns.values.forEach { runCatching { mainHandler.removeCallbacks(it) } }
+        blankRuns.clear()
+        probeTokens.clear()
         loadingIds.clear()
+        failedIds.clear()
         container.post {
             tabs.values.forEach { wv ->
                 runCatching {
@@ -302,6 +340,10 @@ class MbTabManager(
     }
 
     private fun emitLoadFailed(id: String, url: String, errorCode: Int, description: String) {
+        if (!failedIds.add(id)) return
+        clearLoadTimeout(id)
+        cancelBlankProbe(id)
+        Log.w(TAG, "[$id] LOAD_FAILED code=$errorCode desc=$description url=$url")
         val payload = JSONObject()
             .put("id", id)
             .put("url", url)
@@ -313,15 +355,16 @@ class MbTabManager(
         signal(id, "did-fail-load", payload)
     }
 
-    /** 主框架加载超时兜底：30 秒未完成即上报失败，页面可通过失败页重试，不再无限转圈。 */
+    /** 主框架加载超时兜底：30 秒未完成即上报失败，页面显示失败页（重试 / 系统浏览器），不再无限转圈。 */
     private fun armLoadTimeout(id: String, wv: WebView) {
         clearLoadTimeout(id)
         loadingIds.add(id)
         val run = Runnable {
             if (!loadingIds.remove(id)) return@Runnable
             timeoutRuns.remove(id)
+            Log.w(TAG, "[$id] load timeout after ${LOAD_TIMEOUT_MS}ms url=${wv.url ?: ""}")
             runCatching { wv.stopLoading() }
-            emitLoadFailed(id, wv.url ?: "", -8, "加载超时，请检查网络后重试")
+            emitLoadFailed(id, wv.url ?: "", -8, "加载超时（30 秒），请检查网络后重试")
         }
         timeoutRuns[id] = run
         mainHandler.postDelayed(run, LOAD_TIMEOUT_MS)
@@ -330,6 +373,49 @@ class MbTabManager(
     private fun clearLoadTimeout(id: String) {
         loadingIds.remove(id)
         timeoutRuns.remove(id)?.let { runCatching { mainHandler.removeCallbacks(it) } }
+    }
+
+    private fun cancelBlankProbe(id: String) {
+        probeTokens.remove(id)
+        blankRuns.remove(id)?.let { runCatching { mainHandler.removeCallbacks(it) } }
+    }
+
+    /**
+     * onPageFinished 后探测 DOM：记录 DOM 长度便于 logcat 定位；正文为空且 HTML 极短时延时复检，
+     * 两次复检仍空白则上报失败页（覆盖「无 onReceivedError 但页面纯白」的场景）。
+     */
+    private fun probeDom(id: String, wv: WebView, url: String, attempt: Int) {
+        val token = probeSeq.incrementAndGet()
+        probeTokens[id] = token
+        runCatching {
+            wv.evaluateJavascript(PROBE_JS) { raw ->
+                if (probeTokens[id] != token) return@evaluateJavascript
+                val info = runCatching { JSONObject(raw ?: "{}") }.getOrNull() ?: JSONObject()
+                val textLen = info.optInt("textLen", 0)
+                val bodyHtmlLen = info.optInt("bodyHtmlLen", 0)
+                val docHtmlLen = info.optInt("docHtmlLen", 0)
+                Log.d(TAG, "[$id] DOM probe#$attempt href=${info.optString("href", url)} " +
+                    "title=${info.optString("title", "")} ready=${info.optString("ready", "")} " +
+                    "textLen=$textLen bodyHtmlLen=$bodyHtmlLen docHtmlLen=$docHtmlLen " +
+                    "images=${info.optInt("images", 0)} scripts=${info.optInt("scripts", 0)} " +
+                    "err=${info.optString("error", "")}")
+                if (failedIds.contains(id)) return@evaluateJavascript
+                if (!MbWebProbe.isBlank(textLen, bodyHtmlLen, docHtmlLen)) return@evaluateJavascript
+                if (attempt < MAX_BLANK_PROBES) {
+                    val run = Runnable {
+                        if (probeTokens[id] != token) return@Runnable
+                        val current = wv.url ?: ""
+                        // 已重定向/跳转到新页面时放弃本次空白判定
+                        if (current.isNotBlank() && url.isNotBlank() && current != url) return@Runnable
+                        probeDom(id, wv, url, attempt + 1)
+                    }
+                    blankRuns[id] = run
+                    mainHandler.postDelayed(run, BLANK_PROBE_DELAY_MS)
+                } else {
+                    emitLoadFailed(id, url.ifBlank { wv.url ?: "" }, -2, "页面内容为空（空白页：可能被网络或脚本拦截）")
+                }
+            }
+        }.onFailure { Log.w(TAG, "[$id] DOM probe failed: ${it.message}") }
     }
 
     private fun injectScriptWhenReady(wv: WebView, script: String) {
@@ -346,13 +432,13 @@ class MbTabManager(
         layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         setBackgroundColor(android.graphics.Color.WHITE)
-        // 关键：不参与父级嵌套滚动，WebView 自己处理纵向触摸滚动
+        // 不参与父级嵌套滚动，WebView 自己处理纵向触摸滚动
         isNestedScrollingEnabled = false
         overScrollMode = View.OVER_SCROLL_ALWAYS
         isHorizontalScrollBarEnabled = false
         isVerticalScrollBarEnabled = true
 
-        // ---------- 第一步：配置 WebSettings ----------
+        // ---------- 第一步：配置 WebSettings（JS / DOM storage / database / mixed content / cache / UA） ----------
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.databaseEnabled = true
@@ -370,8 +456,10 @@ class MbTabManager(
         settings.userAgentString = (userAgent.ifBlank { settings.userAgentString }) + UA_SUFFIX
         addJavascriptInterface(AiJsBridge(this, aiRepo, integrityAllowed), AiJsBridge.NAME)
         addJavascriptInterface(MbTabBridge(shellBridge), "MbNative")
+        Log.d(TAG, "[$id] WebSettings ready: js=${settings.javaScriptEnabled} dom=${settings.domStorageEnabled} " +
+            "db=${settings.databaseEnabled} mixed=ALWAYS_ALLOW cache=LOAD_DEFAULT ua=${settings.userAgentString}")
 
-        // ---------- 第二步：绑定 Client / Listener（全部绑定完成前不触发 loadUrl） ----------
+        // ---------- 第二步：绑定 WebViewClient / WebChromeClient / DownloadListener（全部绑定完成前不触发 loadUrl） ----------
         setDownloadListener(object : DownloadListener {
             override fun onDownloadStart(
                 url: String?, ua: String?, contentDisposition: String?,
@@ -387,12 +475,14 @@ class MbTabManager(
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val u = request?.url?.toString() ?: return false
+                Log.d(TAG, "[$id] shouldOverrideUrlLoading $u")
                 return handleUrl(view, id, u)
             }
 
             @Deprecated("Deprecated in Java")
             override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
                 val u = url ?: return false
+                Log.d(TAG, "[$id] shouldOverrideUrlLoading(legacy) $u")
                 return handleUrl(view, id, u)
             }
 
@@ -412,27 +502,33 @@ class MbTabManager(
                         WebResourceResponse(ct.substringBefore(';'), "utf-8", conn.responseCode,
                             conn.responseMessage ?: "OK", conn.headerFields.mapValues { it.value.firstOrNull() ?: "" },
                             conn.inputStream)
-                    }.getOrNull()
+                    }.onFailure { Log.w(TAG, "[$id] rewrite request failed $rw: ${it.message}") }.getOrNull()
                 }
                 return null
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 snapCache.remove(id)
+                failedIds.remove(id)
+                cancelBlankProbe(id)
+                Log.d(TAG, "[$id] onPageStarted $url")
                 if (view != null) armLoadTimeout(id, view)
                 signal(id, "did-start-loading")
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                clearLoadTimeout(id)
-                SiteCookie.sync()
                 val w = view ?: return
-                val safeUrl = url ?: ""
+                val safeUrl = url ?: w.url ?: ""
+                clearLoadTimeout(id)
+                Log.d(TAG, "[$id] onPageFinished url=$safeUrl title=${w.title ?: ""}")
+                SiteCookie.sync()
                 emitProgress(id, 100, false)
                 signal(id, "did-stop-loading", JSONObject().put("url", safeUrl))
                 signal(id, "did-navigate", JSONObject().put("url", safeUrl))
-                signal(id, "page-title-updated", JSONObject().put("title", w.title ?: safeUrl))
+                signal(id, "page-title-updated", JSONObject().put("title", w.title?.takeIf { it.isNotBlank() } ?: safeUrl))
                 emitState(id, w)
+                // 探测 DOM 长度并做空白页兜底（失败时 emitLoadFailed 上报 webview-load-failed）
+                probeDom(id, w, safeUrl, 0)
                 injectScriptWhenReady(w, injectScript)
                 // 扩展内容脚本：仅注入已启用、匹配当前 URL 且通过 MV3 子集策略校验的扩展
                 runCatching { extensions.scriptsForUrl(safeUrl) }.getOrDefault(emptyList<String>()).forEach { code ->
@@ -441,35 +537,32 @@ class MbTabManager(
             }
 
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
-                if (request?.isForMainFrame == false) return
-                clearLoadTimeout(id)
-                emitLoadFailed(
-                    id,
-                    request?.url?.toString() ?: view?.url ?: "",
-                    error?.errorCode ?: 0,
-                    error?.description?.toString() ?: "页面加载失败"
-                )
+                val isMain = request?.isForMainFrame ?: true
+                val u = request?.url?.toString() ?: view?.url ?: ""
+                val code = error?.errorCode ?: 0
+                val desc = error?.description?.toString() ?: ""
+                Log.w(TAG, "[$id] onReceivedError main=$isMain code=$code desc=$desc url=$u")
+                // 子资源失败仅记录日志，不打断主页面；主框架失败显示失败页
+                if (!isMain) return
+                emitLoadFailed(id, u, code, desc.ifBlank { "页面加载失败" })
             }
 
             override fun onReceivedHttpError(
                 view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceResponse?
             ) {
-                if (request?.isForMainFrame == false) return
+                val isMain = request?.isForMainFrame ?: true
                 val status = errorResponse?.statusCode ?: 0
+                val u = request?.url?.toString() ?: view?.url ?: ""
+                Log.w(TAG, "[$id] onReceivedHttpError main=$isMain status=$status url=$u")
+                if (!isMain) return
                 if (status < 400) return
-                clearLoadTimeout(id)
-                emitLoadFailed(
-                    id,
-                    request?.url?.toString() ?: view?.url ?: "",
-                    -status,
-                    "服务器返回 HTTP $status"
-                )
+                emitLoadFailed(id, u, -status, "服务器返回 HTTP $status")
             }
 
             override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
                 // 证书异常不静默放行，结束加载并提示，由用户决定重试或改用系统浏览器
+                Log.w(TAG, "[$id] onReceivedSslError primary=${error?.primaryError} url=${error?.url ?: view?.url ?: ""}")
                 runCatching { handler?.cancel() }
-                clearLoadTimeout(id)
                 emitLoadFailed(
                     id,
                     error?.url ?: view?.url ?: "",
@@ -480,7 +573,16 @@ class MbTabManager(
         }
 
         webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+                val cm = consoleMessage ?: return false
+                val level = cm.messageLevel()
+                val msg = "[$id] console[${level}] ${cm.message()} (${cm.sourceId()}:${cm.lineNumber()})"
+                if (level == ConsoleMessage.MessageLevel.ERROR) Log.e(TAG, msg) else Log.d(TAG, msg)
+                return false
+            }
+
             override fun onReceivedTitle(view: WebView?, title: String?) {
+                Log.d(TAG, "[$id] onReceivedTitle ${title ?: ""}")
                 signal(idFor(view) ?: id, "page-title-updated", JSONObject().put("title", title ?: ""))
             }
 
@@ -519,6 +621,8 @@ class MbTabManager(
                 fileChooserParams: WebChromeClient.FileChooserParams?
             ): Boolean = host.handleFileChooser(filePathCallback, fileChooserParams)
         }
+
+        // 第三步（loadUrl）由 register / load → loadInternal 在全部配置完成后触发
     }
 
     /** 处理标签内导航：拦截外部协议与问卷跳转，其余交给 WebView。 */

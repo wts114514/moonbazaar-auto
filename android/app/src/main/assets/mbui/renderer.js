@@ -1126,7 +1126,7 @@ if (saveSettingsBtn) {
     if (currentLang !== settingsSaved.language) {
       currentLang = settingsSaved.language;
       applyLanguage();
-      document.querySelectorAll('webview').forEach(wv => {
+      document.querySelectorAll('mb-webview').forEach(wv => {
         try { wv.reload(); } catch (e) {}
       });
     }
@@ -3149,7 +3149,7 @@ function recordPageVisit(u, title) {
 }
 
 function createWebviewHtml() {
-  return `<webview allowpopups useragent="${UA}" partition="persist:moonbazaar" style="width:100%;height:100%;"></webview>`;
+  return `<mb-webview allowpopups useragent="${UA}" partition="persist:moonbazaar" style="width:100%;height:100%;"></mb-webview>`;
 }
 
 async function initBrowser() {
@@ -3233,8 +3233,8 @@ function createTab(url = HOME_URL, activate = true) {
   wrapper.appendChild(splitPane);
   webviewContainer.appendChild(wrapper);
 
-  const webview = mainPane.querySelector('webview');
-  const splitWebview = splitPane.querySelector('webview');
+  const webview = mainPane.querySelector('mb-webview');
+  const splitWebview = splitPane.querySelector('mb-webview');
 
   const tab = {
     id, url, title: '加载中...',
@@ -3683,7 +3683,7 @@ if (logoutBtn) {
       if (res.success) {
         resultEl.innerHTML = `<span class="text-green-600">✅ 已退出登录，清除了 ${res.removed} 个 Cookie</span>`;
         try {
-          document.querySelectorAll('webview').forEach(wv => {
+          document.querySelectorAll('mb-webview').forEach(wv => {
             try { wv.reload(); } catch (e) {}
           });
         } catch (e) {}

@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.database.Cursor
 import android.net.Uri
@@ -41,7 +42,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * MoonBazaar Helper Android 主入口（android-v1.0.5）。
+ * MoonBazaar Helper Android 主入口（android-v1.0.6）。
  *
  * 手机与平板共用同一套桌面同源 UI（assets/mbui）与功能代码，Android 端额外叠加手机版 Chrome 风格外壳
  * （mchrome.js / mchrome.css）与原生态多标签 WebView 容器。
@@ -60,7 +61,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WebView.setWebContentsDebuggingEnabled(false)
+        // WebView 远程调试仅 debug 包开启（release 包关闭，防止线上被 chrome://inspect 附加）
+        val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        WebView.setWebContentsDebuggingEnabled(debuggable)
         requestedOrientation = if (isTablet()) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         captureSessionFromIntent(intent)
@@ -92,8 +95,10 @@ class MainActivity : ComponentActivity() {
         shell = MbShellBridge(this, uiWebView, tabContainer, api) { integrityReport.ok }
         shell.tabs = MbTabManager(this, tabContainer, aiRepository, { integrityReport.ok },
             shell, downloads, extensions)
+        // 严格顺序：WebSettings → WebViewClient/WebChromeClient → 最后 loadUrl
         shell.configureShellWebView()
         installShellChromeClient()
+        shell.loadShellUi()
         shell.applyLayoutMode()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

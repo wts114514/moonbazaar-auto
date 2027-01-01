@@ -1,10 +1,15 @@
-/* MoonBazaar Helper Android 宿主桥 v1.0.4
+/* MoonBazaar Helper Android 宿主桥 v1.0.6
  * 把桌面端 window.api（camelCase 名称、与 preload.js 完全一致）与 <webview> 语义映射到原生实现。
  * 修正项：
  *  - window.api 方法名与桌面 preload 对齐（此前仅暴露 kebab 通道名，渲染层调用全为 undefined）
  *  - 原生回调 base64 统一按 UTF-8 解码，避免中文乱码
  *  - webview-state 事件写回元素状态（canGoBack/canGoForward/url）
  *  - 原生 WebView 覆盖层避让：菜单 / 标签网格 / 全屏页 / 桌面弹窗打开时隐藏原生覆盖区
+ * v1.0.6 修复：
+ *  - Chromium Custom Elements 规范要求标签名包含连字符，`customElements.define('webview')` 会抛 SyntaxError
+ *    并中断脚本，导致 __mcBridge 与视口同步从未初始化、原生标签 WebView 从未创建（纯白页面的根因）。
+ *    改为合法名称 `mb-webview`（renderer 同步脚本把 <webview> 改写为 <mb-webview>），并把注册放到脚本末尾
+ *    try/catch 内，任何异常都不再阻断 __mcBridge 与视口同步。
  */
 (function () {
   'use strict';
@@ -194,7 +199,7 @@
     try { return bridge && typeof bridge.pickFile === 'function' ? String(bridge.pickFile(accept || '') || '') : ''; } catch (e) { return ''; }
   };
 
-  // ---------- <webview> 自定义元素：保留桌面 renderer.js 标签语义，由原生多 WebView 承载 ----------
+  // ---------- <mb-webview> 自定义元素：保留桌面 renderer.js 标签语义，由原生多 WebView 承载 ----------
   class MbWebViewElement extends HTMLElement {
     constructor() {
       super();
@@ -252,19 +257,17 @@
       if (this._id && bridge) { try { bridge.webviewAction(this._id, action, arg == null ? '' : String(arg)); } catch (e) {} }
     }
   }
-  if (!customElements.get('webview')) customElements.define('webview', MbWebViewElement);
-
   // ---------- 原生覆盖区（WebView 标签容器）可见性 / 几何同步 ----------
   const BLOCKING_SELECTORS = [
     '#mc-view.open', '#mc-tabgrid.open', '#mc-menu-layer.open', '#mc-fail.show',
     '#split-modal.show', '#shortcut-modal.show', '#mb-input-modal.show', '#mb-confirm-modal.show', '#onboarding-modal.show'
   ];
   function activeWebview() {
-    return document.querySelector('.webview-wrapper.active .pane-main webview') ||
-      document.querySelector('.webview-wrapper.active .webview-pane.active-pane webview') || null;
+    return document.querySelector('.webview-wrapper.active .pane-main mb-webview') ||
+      document.querySelector('.webview-wrapper.active .webview-pane.active-pane mb-webview') || null;
   }
   function splitWebview() {
-    return document.querySelector('.webview-wrapper.active .pane-split webview') || null;
+    return document.querySelector('.webview-wrapper.active .pane-split mb-webview') || null;
   }
   function overlayBlocking() {
     for (const s of BLOCKING_SELECTORS) { if (document.querySelector(s)) return true; }
@@ -326,9 +329,16 @@
   window.addEventListener('resize', () => { lastRect = ''; syncViewport(); });
   window.addEventListener('orientationchange', () => { lastRect = ''; setTimeout(syncViewport, 300); });
 
-  // 供 mchrome.js 调用
+  // 供 mchrome.js 调用（先于自定义元素注册，保证任何注册异常都不影响视口同步）
   window.__mcBridge = {
     call, activeWebview, syncViewportNow: () => { lastRect = ''; lastSplit = ''; lastUiState = ''; syncViewport(); },
     webviews: () => webviews
   };
+
+  // 合法自定义元素名必须含连字符；独立 try/catch 防止个别 WebView 版本异常中断整个桥
+  try {
+    if (!customElements.get('mb-webview')) customElements.define('mb-webview', MbWebViewElement);
+  } catch (e) {
+    try { console.error('[MB] customElements.define(mb-webview) failed:', e); } catch (_) {}
+  }
 })();

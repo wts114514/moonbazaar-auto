@@ -2,6 +2,7 @@ package com.moonbazaar.helper.bridge
 
 import android.annotation.SuppressLint
 import android.util.Base64
+import android.util.Log
 import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -10,7 +11,6 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import com.moonbazaar.helper.MainActivity
 import org.json.JSONObject
-import kotlin.math.roundToInt
 
 /** 桌面 shell UI WebView 与原生标签管理器之间的桥。 */
 class MbShellBridge(
@@ -134,12 +134,17 @@ class MbShellBridge(
     @JavascriptInterface
     fun setViewport(leftPx: Int, topPx: Int, widthPx: Int, heightPx: Int, visible: Int) {
         activity.runOnUiThread {
-            val density = activity.resources.displayMetrics.density.coerceAtLeast(0.75f)
-            val l = (leftPx / density).roundToInt()
-            val t = (topPx / density).roundToInt()
-            val w = (widthPx / density).roundToInt().coerceAtLeast(1)
-            val h = (heightPx / density).roundToInt().coerceAtLeast(1)
+            // JS 传入的是 CSS px（getBoundingClientRect），Android LayoutParams 用物理像素 → 乘 density。
+            // v1.0.5 这里误除以 density，覆盖区被缩成约 1/3 大小。
+            val density = activity.resources.displayMetrics.density.coerceAtLeast(0.1f)
+            val l = MbWebProbe.cssToPx(leftPx, density).coerceAtLeast(0)
+            val t = MbWebProbe.cssToPx(topPx, density).coerceAtLeast(0)
+            val w = MbWebProbe.cssToPx(widthPx, density).coerceAtLeast(1)
+            val h = MbWebProbe.cssToPx(heightPx, density).coerceAtLeast(1)
             val want = if (visible == 1) View.VISIBLE else View.GONE
+            if (tabContainer.visibility != want) {
+                Log.d(MbTabManager.TAG, "viewport visible=${visible == 1} rect=($l,$t,${w}x$h) density=$density")
+            }
             tabContainer.visibility = want
             val lp = FrameLayout.LayoutParams(w, h).apply { leftMargin = l; topMargin = t }
             tabContainer.layoutParams = lp
@@ -178,9 +183,20 @@ class MbShellBridge(
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
+                Log.d(MbTabManager.TAG, "shell ui finished: $url")
                 applyLayoutMode()
             }
+
+            override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
+                Log.w(MbTabManager.TAG, "shell ui load error: ${request?.url} ${error?.errorCode} ${error?.description}")
+            }
         }
+        // 注意：这里不调用 loadUrl —— 由 MainActivity 在 installShellChromeClient() 之后再调 loadShellUi()，
+        // 保证「配置 WebSettings → 绑定 Client/ChromeClient → 最后 loadUrl」的顺序。
+    }
+
+    /** 外壳 UI 加载入口：仅在全部配置与 Client 绑定完成后调用一次。 */
+    fun loadShellUi() {
         uiWebView.loadUrl("file:///android_asset/mbui/index.html")
     }
 

@@ -1,4 +1,4 @@
-/* MoonBazaar Helper Android · 手机版 Chrome 风格外壳 v1.0.4
+/* MoonBazaar Helper Android · 手机版 Chrome 风格外壳 v1.0.6
  * 结构：顶部地址栏（主页 / 站点信息 + 标题 + 加载进度 / AI / 刷新 / 新建标签 / 标签数 / 菜单）
  *       + 标签网格（预览 / 切换 / 关闭 / 新建）+ 圆角菜单面板 + 全屏二级页（历史/下载/书签/扩展/商店/浏览器设置）
  *       + 平板左侧标签栏与分屏工具。
@@ -134,7 +134,7 @@
       title = (t && (t.getAttribute('title') || t.textContent)) || '';
     }
     const w = wrappers()[i];
-    const wv = w ? (w.querySelector('.pane-main webview') || w.querySelector('webview')) : null;
+    const wv = w ? (w.querySelector('.pane-main mb-webview') || w.querySelector('mb-webview')) : null;
     let url = '';
     try { url = (wv && wv.getURL && wv.getURL()) || ''; } catch (e) {}
     if (!isHttp(url)) url = '';
@@ -192,7 +192,7 @@
   }
   function activeWebviewEl() {
     if (MB && MB.activeWebview) { try { return MB.activeWebview(); } catch (e) {} }
-    return document.querySelector('.webview-wrapper.active .webview-pane.active-pane webview');
+    return document.querySelector('.webview-wrapper.active .webview-pane.active-pane mb-webview');
   }
   function buildSearchUrl(q) {
     const eng = (state.cfg && state.cfg.defaultSearchEngine) || 'bing';
@@ -472,7 +472,7 @@
   function saveTabsNow() {
     try {
       const urls = wrappers().map(w => {
-        const wv = w.querySelector('.pane-main webview');
+        const wv = w.querySelector('.pane-main mb-webview');
         try { return (wv && wv.getURL && wv.getURL()) || ''; } catch (e) { return ''; }
       }).filter(u => isHttp(u));
       if (window.api && typeof window.api.saveOpenTabs === 'function') window.api.saveOpenTabs(urls);

@@ -1,4 +1,4 @@
-/* MoonBazaar Helper Android v1.0.4 基础适配：Chrome 外壳配套的滚动 / 输入 / 悬浮层规则 */
+/* MoonBazaar Helper Android v1.0.6 基础适配：Chrome 外壳配套的滚动 / 输入 / 悬浮层规则 */
 :root { --mb-cyan: #2993c7; }
 html.mb-android, html.mb-android body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 html.mb-android * { -webkit-tap-highlight-color: transparent; }
@@ -14,7 +14,7 @@ html.mb-android .modal-box {
 }
 html.mb-android main, html.mb-android #webview-container, html.mb-android .webview-wrapper,
 html.mb-android .webview-pane { height: 100%; overflow: hidden; }
-html.mb-android webview { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+html.mb-android mb-webview { display: block; width: 100%; height: 100%; touch-action: pan-y; }
 html.mb-android main > section[id^="page-"] { background: var(--bg, #fff); }
 
 /* 桌面窗口按钮 / 标题栏 / 桌面侧边栏在 Android 上全部隐藏（由 Chrome 外壳接管） */
