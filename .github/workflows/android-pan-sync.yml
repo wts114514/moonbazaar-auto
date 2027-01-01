@@ -51,17 +51,22 @@ jobs:
           SHA=$(sha256sum app-arm64-release.apk | awk '{print $1}')
           SIZE=$(stat -c%s app-arm64-release.apk)
           echo "apk sha256=$SHA size=$SIZE"
-          curl -fsS --retry 3 --retry-delay 5 -X POST "https://pan.moonbazaar.de5.net/api/sync/android" \
+          HTTP=$(curl -sS --retry 3 --retry-delay 5 -X POST "https://pan.moonbazaar.de5.net/api/sync/android" \
             -H "Authorization: Bearer ${R2PAN_SYNC_TOKEN}" \
             -H "X-Android-Version: ${VERSION}" \
             -H "X-Android-Tag: ${TAG}" \
             -H "X-Android-Sha256: ${SHA}" \
             -H "X-Android-Size: ${SIZE}" \
-            -H "Content-Type: application/vnd.android.package-archive" \
-            --data-binary @app-arm64-release.apk | tee sync-result.json
+            -H "Content-Type: application/octet-stream" \
+            -H "Expect:" \
+            --data-binary @app-arm64-release.apk \
+            -o sync-result.json -w "%{http_code}")
+          echo "http=$HTTP"
+          cat sync-result.json || true
           echo
-          cat sync-result.json | grep -q '"ok":true'
-          test "$(cat sync-result.json | sed -n 's/.*"sha256":"\([0-9a-f]*\)".*/\1/p')" = "$SHA"
+          [ "$HTTP" = "200" ] || [ "$HTTP" = "201" ]
+          grep -q '"ok":true' sync-result.json
+          test "$(sed -n 's/.*"sha256":"\([0-9a-f]*\)".*/\1/p' sync-result.json)" = "$SHA"
 
       - name: Verify pan direct link (HEAD)
         env:
