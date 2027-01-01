@@ -74,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           SIZE=$(stat -c%s app-arm64-release.apk)
-          URL="https://pan.moonbazaar.de5.net/files/android/MoonBazaarHelper-Android-v${VERSION}.apk"
+          URL="https://cloud-r2pan.1095370262.workers.dev/files/android/MoonBazaarHelper-Android-v${VERSION}.apk"
           curl -fsSI "$URL" | tee head.txt
           grep -qi "^content-length: ${SIZE}" head.txt
           echo "pan direct link ok: $URL ($SIZE bytes)"
