@@ -1,0 +1,75 @@
+name: Android Pan Sync
+
+# 将已发布的 Android 正式版 APK 同步到网盘（R2）并更新 market「Android 最新版」。
+# - 发布 tag 为 android-v* 时自动触发（或手动 workflow_dispatch 指定 tag 补传）
+# - 只占用 files/android/<唯一 APK> 一份空间；同版本重复执行幂等，不覆盖历史版本
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Android release tag (e.g. android-v1.0.7)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    if: startsWith(github.event.release.tag_name || inputs.tag, 'android-v')
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Resolve version
+        id: ver
+        run: |
+          set -euo pipefail
+          VER="${TAG#android-v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "syncing tag=$TAG version=$VER"
+
+      - name: Download release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p app-arm64-release.apk -O app-arm64-release.apk --clobber
+          ls -l app-arm64-release.apk
+          sha256sum app-arm64-release.apk
+
+      - name: Upload to pan (R2) and update market latest
+        env:
+          R2PAN_SYNC_TOKEN: ${{ secrets.R2PAN_SYNC_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -n "$R2PAN_SYNC_TOKEN"
+          SHA=$(sha256sum app-arm64-release.apk | awk '{print $1}')
+          SIZE=$(stat -c%s app-arm64-release.apk)
+          echo "apk sha256=$SHA size=$SIZE"
+          curl -fsS --retry 3 --retry-delay 5 -X POST "https://pan.moonbazaar.de5.net/api/sync/android" \
+            -H "Authorization: Bearer ${R2PAN_SYNC_TOKEN}" \
+            -H "X-Android-Version: ${VERSION}" \
+            -H "X-Android-Tag: ${TAG}" \
+            -H "X-Android-Sha256: ${SHA}" \
+            -H "X-Android-Size: ${SIZE}" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            --data-binary @app-arm64-release.apk | tee sync-result.json
+          echo
+          cat sync-result.json | grep -q '"ok":true'
+          test "$(cat sync-result.json | sed -n 's/.*"sha256":"\([0-9a-f]*\)".*/\1/p')" = "$SHA"
+
+      - name: Verify pan direct link (HEAD)
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          SIZE=$(stat -c%s app-arm64-release.apk)
+          URL="https://pan.moonbazaar.de5.net/files/android/MoonBazaarHelper-Android-v${VERSION}.apk"
+          curl -fsSI "$URL" | tee head.txt
+          grep -qi "^content-length: ${SIZE}" head.txt
+          echo "pan direct link ok: $URL ($SIZE bytes)"
