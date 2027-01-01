@@ -169,3 +169,25 @@ jobs:
           name: MoonBazaar Helper ${{ github.ref_name }}
           files: android/apk-out/*
           generate_release_notes: true
+
+      - name: Sync release APK to pan (R2) and market latest
+        if: startsWith(github.ref, 'refs/tags/android-v')
+        env:
+          R2PAN_SYNC_TOKEN: ${{ secrets.R2PAN_SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$R2PAN_SYNC_TOKEN"
+          APK=android/apk-out/app-arm64-release.apk
+          VER="${GITHUB_REF_NAME#android-v}"
+          SHA=$(sha256sum "$APK" | awk '{print $1}')
+          SIZE=$(stat -c%s "$APK")
+          curl -fsS --retry 3 --retry-delay 5 -X POST "https://pan.moonbazaar.de5.net/api/sync/android" \
+            -H "Authorization: Bearer ${R2PAN_SYNC_TOKEN}" \
+            -H "X-Android-Version: ${VER}" \
+            -H "X-Android-Tag: ${GITHUB_REF_NAME}" \
+            -H "X-Android-Sha256: ${SHA}" \
+            -H "X-Android-Size: ${SIZE}" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            --data-binary @"$APK"
+          echo
+          curl -fsSI "https://pan.moonbazaar.de5.net/files/android/MoonBazaarHelper-Android-v${VER}.apk" | grep -qi "^content-length: ${SIZE}"
