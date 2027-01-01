@@ -190,4 +190,4 @@ jobs:
             -H "Content-Type: application/vnd.android.package-archive" \
             --data-binary @"$APK"
           echo
-          curl -fsSI "https://pan.moonbazaar.de5.net/files/android/MoonBazaarHelper-Android-v${VER}.apk" | grep -qi "^content-length: ${SIZE}"
+          curl -fsSI "https://cloud-r2pan.1095370262.workers.dev/files/android/MoonBazaarHelper-Android-v${VER}.apk" | grep -qi "^content-length: ${SIZE}"
