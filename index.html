@@ -41,6 +41,8 @@ body{
 .nav .nav-download{background:linear-gradient(135deg,var(--purple),var(--acc));color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
 .nav .nav-pan{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
 .nav .nav-fun{background:linear-gradient(135deg,var(--orange),#dc3545);color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
+.nav .nav-feedback{background:linear-gradient(135deg,var(--orange),#ef4444);color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
+.nav .nav-vote{background:linear-gradient(135deg,var(--gold),var(--orange));color:#fff;padding:6px 12px;font-size:.82rem;border:2px solid #000;box-shadow:2px 2px 0 #000}
 .btn-t{border:2px solid var(--bd);background:var(--bgc);padding:5px 9px;cursor:pointer;color:var(--txt);font-weight:700;font-size:.85rem;border-radius:3px;font-family:inherit}
 .btn-t:hover{background:var(--txt);color:var(--bgc)}
 .card{
@@ -62,6 +64,8 @@ body{
 .helper-card .ct{border-bottom-color:var(--purple);font-size:1.4rem}
 .android-card{border:3px solid var(--green);box-shadow:6px 6px 0 var(--green);background:linear-gradient(135deg,#ebfff3,var(--bgc))}
 .android-card .ct{border-bottom-color:var(--green);font-size:1.4rem}
+.feedback-card{border:3px solid var(--orange);box-shadow:6px 6px 0 var(--orange);background:linear-gradient(135deg,#fff8ed,var(--bgc))}
+.feedback-card .ct{border-bottom-color:var(--orange);font-size:1.4rem}
 .badge{display:inline-block;color:#fff;font-size:.7rem;padding:3px 9px;border-radius:10px;font-weight:700;margin-left:6px}
 .badge.purple{background:var(--purple)} .badge.green{background:var(--green)} .badge.orange{background:var(--orange)} .badge.gray{background:#64748b}
 .helper-sub{font-size:1rem;font-weight:700;color:var(--txt);margin-bottom:1rem;line-height:1.65}
@@ -69,6 +73,7 @@ body{
 .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 .g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.btn.gold{background:linear-gradient(135deg,#eab308,#f97316);color:#fff}
 .hf{background:var(--bgc);border:2px solid var(--bd);padding:1rem;border-radius:4px;box-shadow:3px 3px 0 var(--sh)}
 .hf-icon{font-size:1.6rem;margin-bottom:.4rem;display:block}
 .hf-title{font-weight:900;font-size:.93rem;color:var(--txt);margin-bottom:.3rem}
@@ -108,10 +113,11 @@ textarea.input-box{width:100%;resize:vertical}
 .top-btn{position:fixed;bottom:18px;right:18px;background:var(--txt);color:var(--bgc);border:2px solid #000;box-shadow:3px 3px 0 #000;width:42px;height:42px;border-radius:50%;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:200;font-size:1.05rem}
 .top-btn.show{display:flex}
 .mobile-bar{display:none;position:fixed;left:0;right:0;bottom:0;background:var(--bgc);border-top:2px solid var(--bd);z-index:250;padding:5px 4px}
-.mobile-bar a{flex:1;text-align:center;font-size:.7rem;color:var(--txt);text-decoration:none;font-weight:800;padding:6px 2px}
+.mobile-bar a{flex:1 1 0;min-width:0;text-align:center;font-size:.65rem;color:var(--txt);text-decoration:none;font-weight:800;padding:6px 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ft{margin-top:2rem;text-align:center;border-top:2px solid var(--bd);padding-top:1.4rem;font-weight:600;font-size:.88rem}
 .ft a{color:var(--acc);text-decoration:none;font-weight:700}
 .small{font-size:.78rem;color:var(--txt2);line-height:1.6}
+.warn-box{background:#fff7ed;border:2px dashed var(--orange);padding:.9rem 1rem;border-radius:4px;color:#7c2d12;font-size:.85rem;line-height:1.7}
 @media(max-width:760px){
   .hd{flex-direction:column;text-align:center;position:static}
   body{padding-bottom:62px}
@@ -138,6 +144,8 @@ textarea.input-box{width:100%;resize:vertical}
     <a href="#compare">⚖️ 功能对比</a>
     <a href="#desktop">💻 桌面端</a>
     <a href="#android">📱 安卓版</a>
+    <a href="#feedback" class="nav-feedback">📝 反馈/建议</a>
+    <a href="https://github.com/wts114514/moonbazaar-auto/issues?q=is%3Aissue+is%3Aopen+label%3Afeature-vote&sort=reactions" target="_blank" rel="noopener" class="nav-vote">🗳️ 功能投票</a>
     <a href="#pro">💎 PRO与扩展</a>
     <a href="#tools">🛠️ 小工具</a>
     <a href="#partner">🤝 合作与开源</a>
@@ -166,11 +174,14 @@ textarea.input-box{width:100%;resize:vertical}
     <span class="chip">💎 免费 / PRO 分层</span>
     <span class="chip">🛡️ 完整性校验与反破解</span>
     <span class="chip">📬 IMAP / POP3 / Exchange</span>
+    <span class="chip">📝 Tally 反馈与功能投票</span>
   </div>
   <div class="btns">
     <a href="#download" class="btn">📥 进入下载中心</a>
     <a href="#android" class="btn green">📱 下载 Android v1.0.11</a>
-    <a href="fun.html" class="btn orange">🎮 娱乐互动页</a>
+    <a href="https://tally.so/r/xV2WpJ" target="_blank" rel="noopener" class="btn orange">📝 填写反馈 / 功能建议</a>
+    <a href="https://github.com/wts114514/moonbazaar-auto/issues?q=is%3Aissue+is%3Aopen+label%3Afeature-vote&sort=reactions" target="_blank" rel="noopener" class="btn gold">🗳️ GitHub 功能投票</a>
+    <a href="fun.html" class="btn secondary">🎮 娱乐互动页</a>
   </div>
 </section>
 
@@ -182,7 +193,7 @@ textarea.input-box{width:100%;resize:vertical}
       <span class="hf-icon">💻</span>
       <div class="hf-title">桌面端安装版（推荐）</div>
       <div class="hf-desc">Windows 10 / 11 (x64)，支持自动更新、安装/任务栏图标、旧版清理。</div>
-      <div class="small" style="margin:.45rem 0">版本：<b id="desktopVerText">1.0.25</b> · 约 93 MB</div>
+      <div class="small" style="margin:.45rem 0">版本：<b id="desktopVerText">1.0.25</b> · 约 82 MB</div>
       <div class="btns" style="margin-top:.4rem">
         <a id="desktopSetupGithub" class="btn" target="_blank" rel="noopener" href="https://github.com/wts114514/moonbazaar-auto/releases/download/v1.0.25/MoonBazaarHelper-Setup-1.0.25.exe">GitHub 下载</a>
         <a id="desktopSetupPan" class="btn green" target="_blank" rel="noopener" href="https://pan.moonbazaar.de5.net/update/1.0.25/MoonBazaarHelper-Setup-1.0.25.exe">网盘直链</a>
@@ -192,8 +203,9 @@ textarea.input-box{width:100%;resize:vertical}
       <span class="hf-icon">🧳</span>
       <div class="hf-title">桌面端便携版（免安装）</div>
       <div class="hf-desc">数据保存在同目录 <code>data/</code>，与安装版隔离，适合 U 盘或不想写系统目录。</div>
-      <div class="small" style="margin:.45rem 0">版本：<b>1.0.25</b> · 约 79 MB</div>
+      <div class="small" style="margin:.45rem 0">版本：<b>1.0.25</b> · 约 74 MB</div>
       <div class="btns" style="margin-top:.4rem">
+        <a id="desktopPortablePan" class="btn secondary" target="_blank" rel="noopener" href="https://pan.moonbazaar.de5.net/update/1.0.25/MoonBazaarHelper-Portable-1.0.25.exe">网盘便携版</a>
         <a id="desktopPortableGithub" class="btn secondary" target="_blank" rel="noopener" href="https://github.com/wts114514/moonbazaar-auto/releases/download/v1.0.25/MoonBazaarHelper-Portable-1.0.25.exe">GitHub 便携版</a>
       </div>
     </div>
@@ -201,12 +213,17 @@ textarea.input-box{width:100%;resize:vertical}
       <span class="hf-icon">📱</span>
       <div class="hf-title">Android 正式版</div>
       <div class="hf-desc">手机 Chrome 风格 UI、平板横屏分屏、WebView 问卷注入、AI/翻译/模板、扩展商店、15 家 AI 提供商。</div>
-      <div class="small" style="margin:.45rem 0">版本：<b>v1.0.11</b> · 约 13.1 MB · 包名 com.moonbazaar.helper · 新签名证书（旧版需卸载重装）</div>
+      <div class="small" style="margin:.45rem 0">版本：<b>v1.0.11</b> · 约 13 MB · 包名 com.moonbazaar.helper · 新签名证书（旧版需卸载重装）</div>
       <div class="btns" style="margin-top:.4rem">
         <a id="androidLatestAlias" class="btn green" target="_blank" rel="noopener" href="https://pan.moonbazaar.de5.net/files/android/latest.apk">APK 直链下载（latest.apk，始终最新版）</a>
         <a id="androidPanDownload" class="btn secondary" target="_blank" rel="noopener" href="https://pan.moonbazaar.de5.net/files/android/MoonBazaarHelper-Android-v1.0.11.apk">v1.0.11 固定版本直链</a>
+        <a class="btn secondary" target="_blank" rel="noopener" href="https://github.com/wts114514/moonbazaar-auto/releases/tag/android-v1.0.11">GitHub 备用</a>
       </div>
     </div>
+  </div>
+
+  <div class="warn-box" style="margin-top:1rem">
+    <strong>⚠️ Android 签名密钥已轮换：</strong>v1.0.10 及更早版本无法直接覆盖安装 v1.0.11。升级前请先在软件内备份模板、人设等重要数据，再卸载旧版并安装 v1.0.11。旧版 v1.0.23 / v1.0.24 桌面包已下架，请勿继续使用。
   </div>
 
   <div class="grid g3" style="margin-top:1rem">
@@ -232,6 +249,7 @@ textarea.input-box{width:100%;resize:vertical}
   <div class="btns" style="justify-content:center;margin-top:1rem">
     <button class="btn secondary" type="button" onclick="copyText('https://pan.moonbazaar.de5.net/files/android/latest.apk','已复制 Android 最新版直链')">📋 复制 Android 最新直链</button>
     <button class="btn secondary" type="button" onclick="copyText('https://pan.moonbazaar.de5.net/market','已复制网盘 market 链接')">📋 复制 market 链接</button>
+    <button class="btn secondary" type="button" onclick="copyText('https://tally.so/r/xV2WpJ','已复制 Tally 反馈表单链接')">📋 复制反馈表单链接</button>
   </div>
   <div class="meta">
     <span>🖥️ Windows 10 / 11 (x64)</span>
@@ -239,6 +257,45 @@ textarea.input-box{width:100%;resize:vertical}
     <span>💰 免费每日 100 次 / PRO 每日 5000 次</span>
     <span>🔐 卡密最多绑定 2 台设备</span>
   </div>
+</section>
+
+<!-- 用户反馈与功能投票 -->
+<section class="card feedback-card" id="feedback">
+  <h2 class="ct">📝 用户反馈与功能投票 <span class="badge orange">NEW</span></h2>
+  <p class="helper-sub">你的建议会直接影响后续版本方向。反馈表单提交后进入后台；功能建议可自动联动到 GitHub Issue 和「功能投票」。请勿提交密码、卡密、Token 或个人敏感信息。</p>
+  <div class="grid g2">
+    <div class="hf">
+      <span class="hf-icon">📝</span>
+      <div class="hf-title">Tally 反馈 / 功能建议表单</div>
+      <div class="hf-desc">
+        支持提交功能建议、Bug、体验问题，可填联系方式与设备 ID。提交「功能建议」会自动同步到功能投票和 GitHub Issue。
+      </div>
+      <div class="small" style="margin:.5rem 0;word-break:break-all">https://tally.so/r/xV2WpJ</div>
+      <div class="btns">
+        <a class="btn orange" target="_blank" rel="noopener" href="https://tally.so/r/xV2WpJ">打开 Tally 表单</a>
+        <button class="btn secondary" type="button" onclick="copyText('https://tally.so/r/xV2WpJ','已复制 Tally 表单链接')">复制链接</button>
+      </div>
+    </div>
+
+    <div class="hf">
+      <span class="hf-icon">🗳️</span>
+      <div class="hf-title">GitHub 新功能投票</div>
+      <div class="hf-desc">
+        打开 GitHub Issues 列表，在每条功能建议正文下方点 👍 即视为投票（按 👍 数量排序；需要 GitHub 账号登录）。也可以直接新建建议。
+      </div>
+      <div class="small" style="margin:.5rem 0">
+        当前保留真实建议：#1「[Feature Vote] 自定义快捷键」；应用内功能投票页同步展示。
+      </div>
+      <div class="btns">
+        <a class="btn gold" target="_blank" rel="noopener" href="https://github.com/wts114514/moonbazaar-auto/issues?q=is%3Aissue+is%3Aopen+label%3Afeature-vote&sort=reactions">打开功能投票列表</a>
+        <a class="btn secondary" target="_blank" rel="noopener" href="https://github.com/wts114514/moonbazaar-auto/issues/new/choose">提交新建议</a>
+        <button class="btn secondary" type="button" onclick="copyText('https://github.com/wts114514/moonbazaar-auto/issues?q=is%3Aissue+is%3Aopen+label%3Afeature-vote&sort=reactions','已复制 GitHub 功能投票链接')">复制投票链接</button>
+      </div>
+    </div>
+  </div>
+  <p class="small" style="margin-top:.8rem">
+    应用内入口：桌面端侧边栏「功能投票」/「用户反馈」；Android Chrome 菜单中同样提供入口。没有 GitHub 账号也可先在应用内或 Tally 提交，后续会同步整理。
+  </p>
 </section>
 
 <!-- 版本向导 -->
@@ -291,6 +348,7 @@ textarea.input-box{width:100%;resize:vertical}
         <tr><td>PRO 分层</td><td>✅ Worker 服务端校验</td><td>✅</td><td>共享额度</td></tr>
         <tr><td>云端 UI 热更新</td><td>✅ ECDSA 验签 + 回退</td><td>✅</td><td>—</td></tr>
         <tr><td>反破解 / 完整性</td><td>✅ 混淆 + 基线校验 + Fuses</td><td>✅ R8 + 签名/哈希校验</td><td>—</td></tr>
+        <tr><td>崩溃监控 / 反馈</td><td>✅ Sentry + Tally + 功能投票</td><td>✅ Sentry + Tally + 功能投票</td><td>—</td></tr>
         <tr><td>自动更新</td><td>✅ 网盘直链优先 + GitHub/加速备用</td><td>✅ 检查版本跳转网盘/Release</td><td>手动更新</td></tr>
       </tbody>
     </table>
@@ -307,12 +365,13 @@ textarea.input-box{width:100%;resize:vertical}
     <div class="hf"><span class="hf-icon">🤖</span><div class="hf-title">AI 答题与翻译</div><div class="hf-desc">选区缓存、可拖动答案弹窗、插入/自动勾选；15 家 AI 提供商与免 Key 接口；自定义 Key 本地加密保存。</div></div>
     <div class="hf"><span class="hf-icon">🧰</span><div class="hf-title">网页工具箱</div><div class="hf-desc">页面缩放、暗色模式、系统字体、清遮罩、元素检查、复制文本、HTML 预览、题目提取与选项匹配。</div></div>
     <div class="hf"><span class="hf-icon">📬</span><div class="hf-title">邮件助手与多账号</div><div class="hf-desc">IMAP / POP3 / Exchange 本地加密配置；多账号隔离、封禁提示、站点数据面板（账户/GC/流水/邀请/提现/游戏，无质量分）。</div></div>
-    <div class="hf"><span class="hf-icon">🛡️</span><div class="hf-title">防篡改与热更新</div><div class="hf-desc">云端 UI/插件清单验签缓存，断网/校验失败回退内置；源码混淆、完整性基线非阻塞告警、ASAR 完整性；安装版/便携版数据隔离。</div></div>
+    <div class="hf"><span class="hf-icon">🛡️</span><div class="hf-title">防篡改与热更新</div><div class="hf-desc">云端 UI/插件清单验签缓存，断网/校验失败回退内置；源码混淆、完整性基线非阻塞告警、ASAR 完整性、Sentry 崩溃监控；安装版/便携版数据隔离。</div></div>
   </div>
   <div class="btns">
     <a class="btn" target="_blank" rel="noopener" href="https://pan.moonbazaar.de5.net/update/1.0.25/MoonBazaarHelper-Setup-1.0.25.exe">📥 下载桌面安装版</a>
     <a class="btn secondary" target="_blank" rel="noopener" href="https://pan.moonbazaar.de5.net/update/1.0.25/MoonBazaarHelper-Portable-1.0.25.exe">🧳 下载便携版</a>
     <a class="btn orange" href="fun.html">🎲 随机人设 / 运势 / 小测试</a>
+    <a class="btn secondary" target="_blank" rel="noopener" href="https://tally.so/r/xV2WpJ">📝 反馈 / 建议</a>
   </div>
 </section>
 
@@ -325,7 +384,7 @@ textarea.input-box{width:100%;resize:vertical}
     <div class="hf"><span class="hf-icon">🖥️</span><div class="hf-title">平板横屏分屏</div><div class="hf-desc">宽度 ≥600dp 或横屏自动横屏，左侧边栏 + 双窗格分屏 50/50；手机竖屏保持单标签全宽，避免假分屏。</div></div>
     <div class="hf"><span class="hf-icon">🤖</span><div class="hf-title">AI 答题 / 翻译 / 模板</div><div class="hf-desc">选区缓存、可拖动 AI 工具栏（仅按钮可点、不挡输入与滚动）、答案插入/自动勾选；15 家 AI 提供商，自备 Key Keystore 加密。</div></div>
     <div class="hf"><span class="hf-icon">🧩</span><div class="hf-title">扩展管理与商店</div><div class="hf-desc">本地 ZIP/文件夹扩展、权限确认、启停/卸载；商店 ECDSA 验签 + SHA-256；免费扩展可装，PRO 扩展未授权返回 403。</div></div>
-    <div class="hf"><span class="hf-icon">📬</span><div class="hf-title">全部桌面功能</div><div class="hf-desc">模板、三个人设、被踢/问卷共享、历史、站点数据（无质量分）、多账号 Keystore、封禁提示、邮件助手、主题、完整性与反破解。</div></div>
+    <div class="hf"><span class="hf-icon">📬</span><div class="hf-title">全部桌面功能</div><div class="hf-desc">模板、三个人设、被踢/问卷共享、历史、站点数据（无质量分）、多账号 Keystore、封禁提示、邮件助手、主题、完整性与反破解；APK v3 正式签名与指纹校验、Sentry 崩溃监控、心跳后台可见。</div></div>
     <div class="hf"><span class="hf-icon">🌐</span><div class="hf-title">默认移动 UA</div><div class="hf-desc">WebView 使用移动 UA，设置可切换「桌面版网站」；混合内容/错误/超时失败页可重试或系统浏览器打开。</div></div>
   </div>
   <div class="btns">
@@ -391,7 +450,8 @@ textarea.input-box{width:100%;resize:vertical}
     <input type="file" id="hashFile" class="input-box">
     <span id="hashResult" style="font-size:.84rem;font-weight:700;color:var(--txt)">尚未选择文件</span>
   </div>
-  <p class="small" style="margin-top:.6rem">浏览器会在本地计算 SHA-256，不会上传文件；需要 HTTPS 或 localhost。Android APK 另可使用系统工具或 CI 的 SHA-256 对比。</p>
+  <p class="small" style="margin-top:.6rem">Android 新签名证书 SHA-256：<code>ED:32:9B:06:8E:17:38:CA:22:D3:E0:74:CB:90:49:21:36:C6:C1:92:B5:6D:F1:E9:B7:73:CB:01:3A:5D:A5:84</code></p>
+  <p class="small" style="margin-top:.4rem">浏览器会在本地计算 SHA-256，不会上传文件；需要 HTTPS 或 localhost。Android APK 另可使用系统工具或 CI 的 SHA-256 对比。</p>
 </section>
 
 <!-- 实用工具 -->
@@ -498,16 +558,19 @@ textarea.input-box{width:100%;resize:vertical}
 <!-- FAQ -->
 <section class="card" id="faq">
   <h2 class="ct">❓ 常见问题</h2>
-  <input id="faqSearch" class="input-box" placeholder="搜索关键词：卡密 / PRO / 扩展 / 更新 / 邮件 / 安卓 / 哈希..." style="width:100%;margin-bottom:.8rem">
+  <input id="faqSearch" class="input-box" placeholder="搜索关键词：卡密 / PRO / 扩展 / 更新 / 邮件 / 安卓 / 哈希 / 反馈..." style="width:100%;margin-bottom:.8rem">
   <div id="faqList">
     <details class="faq-item"><summary>卡密怎么激活？</summary><p>打开软件 → 侧边栏「激活 PRO」→ 输入卡密 → 激活。支持向上升级，不支持降级；每张卡密最多绑定 2 台设备。</p></details>
     <details class="faq-item"><summary>免费版和 PRO 有什么区别？</summary><p>免费版包含基础浏览器、AI 100 次/天、基础模板与工具箱、单账号、免费扩展和共享查看；PRO 解锁 AI 5000 次/天与高级模型、PRO 扩展与云同步、多 Profile/分屏、无限模板、多账号、邮件助手、高级工具箱、去广告、历史书签云同步、实验性 CRX（桌面）等。所有 PRO 权益由服务端校验。</p></details>
+    <details class="faq-item"><summary>怎么反馈 Bug 或提新功能？</summary><p>打开 <a href="https://tally.so/r/xV2WpJ" target="_blank" rel="noopener">Tally 反馈表单</a> 提交；也可以到 <a href="https://github.com/wts114514/moonbazaar-auto/issues?q=is%3Aissue+is%3Aopen+label%3Afeature-vote&sort=reactions" target="_blank" rel="noopener">GitHub 功能投票列表</a> 给建议点 👍，或新建 Issue。软件内桌面侧边栏/Android 菜单也提供「功能投票」入口。</p></details>
+    <details class="faq-item"><summary>Android 为什么要卸载重装？</summary><p>v1.0.11 更换了正式签名证书（安全原因），旧版 v1.0.10 及更早版本无法直接覆盖安装。请先备份模板/人设等数据，卸载旧版后再安装 v1.0.11。</p></details>
+    <details class="faq-item"><summary>旧版 v1.0.23 / v1.0.24 还能用吗？</summary><p>已下架，请勿继续使用。请更新到桌面端 v1.0.25 或更新版本。</p></details>
     <details class="faq-item"><summary>扩展商店安全吗？PRO 扩展怎么限制？</summary><p>商店清单使用 ECDSA P-256 验签，扩展包校验 SHA-256；安装前必须确认权限；扩展不能访问管理员令牌/密钥/卡密核心。PRO 扩展下载和运行 API 由 Worker 校验 license，未授权返回 403。实验性 CRX 导入仅桌面 PRO + 开发者模式，Android 不支持 CRX，只能用 ZIP/本地文件夹/商店。</p></details>
     <details class="faq-item"><summary>数据会上传服务器吗？</summary><p>问卷答案、被踢记录等为可选共享上传；AI Key、人设、IMAP/POP3/Exchange 凭据全部本地加密存储，不上传服务器。</p></details>
     <details class="faq-item"><summary>如何下载或更新？</summary><p>桌面端自动更新优先国内网盘直链，失败时提供网盘直链 / GitHub 备用 / 重试；Android 在 market 或本页下载正式 APK，后续版本自动同步网盘并更新 market。历史版本保留在 GitHub Releases。</p></details>
     <details class="faq-item"><summary>Android 为什么不能导入 CRX？有哪些平台差异？</summary><p>Android WebView 没有 Chrome 扩展运行时，CRX 导入返回不支持；多 Profile Cookie 为应用层隔离而非 Electron 物理分区；分屏仅平板横屏；自动抽奖默认关闭，仅游戏大厅手动参与。</p></details>
     <details class="faq-item"><summary>下载慢或打不开 GitHub 怎么办？</summary><p>优先使用网盘 market 与网盘直链；GitHub 仅作备用。可用本页的 SHA-256 校验下载完整性。</p></details>
-    <details class="faq-item"><summary>如何赞助支持？</summary><p>访问爱发电 https://ifdian.net/a/helper 支持开发；赞助完全自愿，不影响免费功能使用。</p></details>
+    <details class="faq-item"><summary>如何赞助支持？</summary><p>访问爱发电 <a href="https://ifdian.net/a/helper" target="_blank" rel="noopener">https://ifdian.net/a/helper</a> 支持开发；赞助完全自愿，不影响免费功能使用。</p></details>
   </div>
   <div id="faqNoResult" class="small" style="display:none;margin-top:.5rem">没有找到匹配的问题</div>
 </section>
@@ -518,10 +581,18 @@ textarea.input-box{width:100%;resize:vertical}
   <div id="changelogList" style="font-weight:600;color:var(--txt2);line-height:1.8;font-size:.9rem">
     <div style="border-bottom:1px dashed var(--bd);padding-bottom:.7rem;margin-bottom:.7rem">
       <div style="color:var(--txt);font-weight:900">桌面端 v1.0.25 · Android v1.0.11（2027-01-02，签名证书轮换）</div>
-      <div>桌面与 Android 全线接入 Sentry 崩溃监控（仅正式版启用，敏感信息严格过滤，不含密码/卡密/API Key）；版本接口与下载直链持续自愈；Android 同步 1.0.11 热更资源并轮换正式签名证书（新指纹 ED:32:9B:06:8E:17:38:CA:22:D3:E0:74:CB:90:49:21:36:C6:C1:92:B5:6D:F1:E9:B7:73:CB:01:3A:5D:A5:84；Android v1.0.10 及更早版本需卸载后重装，无法直接覆盖升级）；已彻底下架含旧签名密钥的 v1.0.23/v1.0.24 桌面包；AI 免费兜底链、内部告警邮件、心跳统计全部保留；官网新增 Tally 反馈表单与 GitHub 功能投票入口。</div>
+      <div>桌面与 Android 全线接入 Sentry 崩溃监控（仅正式版启用，敏感信息严格过滤，不含密码/卡密/API Key）；版本接口与下载直链持续自愈；Android 同步 1.0.11 热更资源并轮换正式签名证书（新指纹 ED:32:9B:06:8E:17:38:CA:22:D3:E0:74:CB:90:49:21:36:C6:C1:92:B5:6D:F1:E9:B7:73:CB:01:3A:5D:A5:84；Android v1.0.10 及更早版本需卸载后重装，无法直接覆盖升级）；已彻底下架含旧签名密钥的 v1.0.23/v1.0.24 桌面包；AI 免费兜底链、内部告警邮件、心跳统计全部保留；修复 UptimeRobot HEAD 探测误报；官网新增 Tally 反馈表单与 GitHub 功能投票入口。</div>
       <div style="margin-top:.35rem;font-size:.72rem;font-family:monospace;word-break:break-all">
         SHA-256 —— Setup：<span id="shaSetupText">d83feb2004660aa5ccd51b513a58a74720389569312ac1f02525123c19dd0464</span> · Portable：<span id="shaPortableText">8b3c3e54b2316479bcba27f5958ab455db29a75dbba2ce54c6ccbc34ff34db2e</span> · APK：<span>f02bf995ea42ed005dbaaabc4cf67e27b788eeef4cbd386d749a17c15f04e551</span>
       </div>
+    </div>
+    <div style="border-bottom:1px dashed var(--bd);padding-bottom:.7rem;margin-bottom:.7rem">
+      <div style="color:var(--txt);font-weight:900">桌面 v1.0.24 / Android v1.0.9</div>
+      <div>接入 Sentry / Gemini / Groq / OpenRouter、内部告警邮件、Tally 反馈；修复热更新与版本接口旧直链问题；修复 Android 心跳与后台统计。</div>
+    </div>
+    <div style="border-bottom:1px dashed var(--bd);padding-bottom:.7rem;margin-bottom:.7rem">
+      <div style="color:var(--txt);font-weight:900">桌面 v1.0.23 / Android v1.0.8</div>
+      <div>新增 GitHub 功能投票、桌面/Android 入口；爱发电 Webhook + API 自动发卡与自动补货；Android 心跳上报后台可见。</div>
     </div>
     <div style="border-bottom:1px dashed var(--bd);padding-bottom:.7rem;margin-bottom:.7rem">
       <div style="color:var(--txt);font-weight:900">Android v1.0.7</div>
@@ -549,7 +620,7 @@ textarea.input-box{width:100%;resize:vertical}
 <section class="card special">
   <h2 class="ct">🛡️ 安全提示</h2>
   <p style="font-weight:700;color:var(--txt);font-size:.94rem;line-height:1.7">
-    请认准官方域名：<code>moonbazaar.de5.net</code> 与官方下载渠道（GitHub Releases、网盘 market、爱发电页面）。谨防假冒钓鱼网站，不要在其他网站输入账号密码、卡密或 API Key。
+    请认准官方域名：<code>moonbazaar.de5.net</code> 与官方下载渠道（GitHub Releases、网盘 market、爱发电页面）。谨防假冒钓鱼网站，不要在其他网站输入账号密码、卡密或 API Key。下载后建议使用本页 SHA-256 校验。
   </p>
 </section>
 
@@ -558,8 +629,8 @@ textarea.input-box{width:100%;resize:vertical}
   <p style="font-weight:700;color:var(--txt)">交流经验、获取活动信息、互助答疑；Bug 与建议可走 Tally 反馈表单，功能建议请到 GitHub 功能投票（按 👍 排序）。</p>
   <div class="btns" style="justify-content:center">
     <a class="btn" target="_blank" rel="noopener" href="https://organizations.minnit.chat/239768801276001/c//Main?mobile&amp;popout">进入聊天室</a>
-    <a class="btn secondary" target="_blank" rel="noopener" href="https://tally.so/r/xV2WpJ">📝 提交反馈 / 建议（Tally）</a>
-    <a class="btn secondary" target="_blank" rel="noopener" href="https://github.com/wts114514/moonbazaar-auto/issues?q=is%3Aissue+is%3Aopen+label%3Afeature-vote&sort=reactions">👍 功能投票（GitHub）</a>
+    <a class="btn orange" target="_blank" rel="noopener" href="https://tally.so/r/xV2WpJ">📝 提交反馈 / 建议（Tally）</a>
+    <a class="btn gold" target="_blank" rel="noopener" href="https://github.com/wts114514/moonbazaar-auto/issues?q=is%3Aissue+is%3Aopen+label%3Afeature-vote&sort=reactions">👍 功能投票（GitHub）</a>
     <a class="btn secondary" target="_blank" rel="noopener" href="https://github.com/wts114514/moonbazaar-auto/issues">GitHub Issues</a>
     <a class="btn secondary" href="mailto:admin@moonbazaar.de5.net">admin@moonbazaar.de5.net</a>
   </div>
@@ -588,6 +659,8 @@ textarea.input-box{width:100%;resize:vertical}
   <a href="#download">📥 下载</a>
   <a href="#desktop">💻 桌面</a>
   <a href="#android">📱 安卓</a>
+  <a href="#feedback">📝 反馈</a>
+  <a href="https://github.com/wts114514/moonbazaar-auto/issues?q=is%3Aissue+is%3Aopen+label%3Afeature-vote&sort=reactions" target="_blank" rel="noopener">🗳️ 投票</a>
   <a href="fun.html">🎮 娱乐</a>
   <a href="casino.html">🎰 游戏</a>
   <a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">⬆️ 顶部</a>
@@ -642,9 +715,11 @@ async function checkVersions(){
 
   const setupG=document.getElementById('desktopSetupGithub');
   const setupP=document.getElementById('desktopSetupPan');
+  const portP=document.getElementById('desktopPortablePan');
   const portG=document.getElementById('desktopPortableGithub');
   if(setupG)setupG.href=`https://github.com/wts114514/moonbazaar-auto/releases/download/v${desktop}/MoonBazaarHelper-Setup-${desktop}.exe`;
   if(setupP)setupP.href=`https://pan.moonbazaar.de5.net/update/${desktop}/MoonBazaarHelper-Setup-${desktop}.exe`;
+  if(portP)portP.href=`https://pan.moonbazaar.de5.net/update/${desktop}/MoonBazaarHelper-Portable-${desktop}.exe`;
   if(portG)portG.href=`https://github.com/wts114514/moonbazaar-auto/releases/download/v${desktop}/MoonBazaarHelper-Portable-${desktop}.exe`;
 
   const aBtn=document.getElementById('androidPanDownload');
