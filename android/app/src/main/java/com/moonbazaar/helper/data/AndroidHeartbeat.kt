@@ -105,7 +105,7 @@ object AndroidHeartbeat {
                 .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build()
             client.newCall(req).execute().use { resp ->
-                val body = runCatching { resp.body?.string() }.getOrDefault("")
+                val body: String = runCatching { resp.body?.string() ?: "" }.getOrDefault("")
                 if (resp.isSuccessful) {
                     lastSuccessAt.set(System.currentTimeMillis())
                     Log.i(TAG, "heartbeat ok HTTP ${resp.code} version=$VERSION_NAME")

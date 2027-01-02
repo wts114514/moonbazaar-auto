@@ -42,7 +42,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * MoonBazaar Helper Android 主入口（android-v1.0.6）。
+ * MoonBazaar Helper Android 主入口（android-v1.0.8）。
  *
  * 手机与平板共用同一套桌面同源 UI（assets/mbui）与功能代码，Android 端额外叠加手机版 Chrome 风格外壳
  * （mchrome.js / mchrome.css）与原生态多标签 WebView 容器。
@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var uiWebView: WebView
     private lateinit var tabContainer: FrameLayout
     private lateinit var shell: MbShellBridge
+    private lateinit var api: MbApiDispatcher
     private val aiRepository: AiRepository by lazy { AiRepository(applicationContext) }
     private val integrityReport by lazy { ApkIntegrity.check(applicationContext) }
     private var loginRequested = false
@@ -84,7 +85,7 @@ class MainActivity : ComponentActivity() {
         root.addView(tabContainer)
         setContentView(root)
 
-        val api = MbApiDispatcher(applicationContext, aiRepository, {
+        api = MbApiDispatcher(applicationContext, aiRepository, {
             MbIntegrityState(integrityReport.ok, integrityReport.signatureSha256,
                 integrityReport.apkSha256, integrityReport.warning)
         }) { channel, data ->
