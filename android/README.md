@@ -78,6 +78,6 @@ MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应�
 
 GitHub Actions（`.github/workflows/android-build.yml`）需要 Secrets：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS=moonbazaar`、`ANDROID_KEY_PASSWORD`。官方证书 SHA-256 指纹：
 
-`73:E9:68:0E:74:90:C7:57:56:C4:1E:1A:B9:E3:C5:8A:46:46:94:14:95:A1:9B:D3:D3:BB:B4:DE:84:64:B6:12`
+`ED:32:9B:06:8E:17:38:CA:22:D3:E0:74:CB:90:49:21:36:C6:C1:92:B5:6D:F1:E9:B7:73:CB:01:3A:5D:A5:84`
 
 推送 `android-v*` 标签会创建独立 Android Release，输出 `app-arm64-release.apk`、`app-arm64-debug.apk`、`MANIFEST.txt`、`SHA256SUMS.txt`，不覆盖桌面端或其它 Android Release。

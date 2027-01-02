@@ -285,7 +285,7 @@ internal object ApkIntegrity {
     const val EXPECTED_PACKAGE = "com.moonbazaar.helper"
     // 正式签名证书 SHA-256 指纹（别名 moonbazaar）；校验兼容大小写与是否带冒号
     const val EXPECTED_SIGNATURE_SHA256 =
-        "73:E9:68:0E:74:90:C7:57:56:C4:1E:1A:B9:E3:C5:8A:46:46:94:14:95:A1:9B:D3:D3:BB:B4:DE:84:64:B6:12"
+        "ED:32:9B:06:8E:17:38:CA:22:D3:E0:74:CB:90:49:21:36:C6:C1:92:B5:6D:F1:E9:B7:73:CB:01:3A:5D:A5:84"
 
     internal fun normalizeSignature(raw: String): String = raw.trim().replace(":", "").uppercase()
 
