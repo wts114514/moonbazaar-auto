@@ -50,6 +50,7 @@ const i18n = {
     menuEcho: '回声洞', menuEmail: '邮件助手', menuTemplates: '答案模板',
     menuAchievements: '成就', menuHistory: '历史记录', menuTutorial: '使用教程',
     menuTheme: '主题', menuPremium: '激活 PRO', menuFeedback: '用户反馈',
+    menuFeatureVotes: '功能投票',
     menuAbout: '关于', menuSettings: '设置',
     settingsTitle: '基础设置', langLabel: '界面语言',
     toggleAutoLaunch: '开机自启', toggleAutoLaunchDesc: '系统启动时自动运行',
@@ -98,6 +99,7 @@ const i18n = {
     menuEcho: 'Echo Hole', menuEmail: 'Email Helper', menuTemplates: 'Templates',
     menuAchievements: 'Achievements', menuHistory: 'History', menuTutorial: 'Tutorial',
     menuTheme: 'Themes', menuPremium: 'Activate PRO', menuFeedback: 'Feedback',
+    menuFeatureVotes: 'Feature Votes',
     menuAbout: 'About', menuSettings: 'Settings',
     settingsTitle: 'Basic Settings', langLabel: 'Language',
     toggleAutoLaunch: 'Auto Launch', toggleAutoLaunchDesc: 'Launch automatically on system startup',
@@ -520,6 +522,7 @@ document.querySelectorAll('.sidebar-item').forEach(btn => {
       case 'achievements': loadAchievements(); break;
       case 'site':         renderSiteDashboard(); break;
       case 'accounts':     renderAccountList(); break;
+      case 'feature-votes': loadFeatureVotes(); break;
       case 'settings':
         loadCustomScript();
         loadAiUsage();
@@ -2344,9 +2347,148 @@ if (fbListBtn) {
 
 const fbVoteBtn = document.getElementById('fb-vote-btn');
 if (fbVoteBtn) {
-  const url = `${GH_BASE}/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement+sort%3Areactions-%2B1-desc`;
-  fbVoteBtn.onclick = () => window.api.openExternal(url);
+  fbVoteBtn.onclick = () => {
+    const nav = document.querySelector('.sidebar-item[data-page="feature-votes"]');
+    if (nav) nav.click();
+  };
 }
+
+// ============================================================
+// 功能投票（v1.0.23）：GitHub feature-vote 标签 + 应用内票数；未登录 GitHub 也可投票
+// ============================================================
+const featureVotesState = { items: [], loading: false, deviceId: '', submitting: false, loaded: false };
+const FV_STATUS_TEXT = { open: '开放投票', planned: '计划中', in_progress: '开发中', done: '已完成', wontfix: '暂不采纳', closed: '已关闭' };
+const FV_STATUS_CLASS = {
+  open: 'bg-sky-100 text-sky-700', planned: 'bg-green-100 text-green-700', in_progress: 'bg-yellow-100 text-yellow-800',
+  done: 'bg-purple-100 text-purple-700', wontfix: 'bg-slate-200 text-slate-600', closed: 'bg-slate-200 text-slate-600',
+};
+function featureVotesSetStatus(text, isError) {
+  const el = document.getElementById('fv-status');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'text-xs mb-3 ' + (isError ? 'text-red-500' : 'text-slate-500');
+}
+function renderFeatureVotes() {
+  const listEl = document.getElementById('fv-list');
+  if (!listEl) return;
+  const items = featureVotesState.items || [];
+  if (!items.length) {
+    listEl.innerHTML = '<div class="text-center text-slate-400 text-sm py-8 bg-white border border-slate-200 rounded-xl">暂无建议，欢迎提交第一条！</div>';
+    return;
+  }
+  listEl.innerHTML = items.map(it => {
+    const st = String(it.status || 'open');
+    const badge = FV_STATUS_CLASS[st] || FV_STATUS_CLASS.open;
+    const gh = it.githubUrl || it.github_url || '';
+    const votes = Number(it.votes != null ? it.votes : ((it.appVotes || 0) + (it.githubVotes || 0))) || 0;
+    return `
+      <div class="bg-white border border-slate-200 rounded-xl p-4" data-fv-id="${escapeHtml(it.id)}">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <div class="font-bold text-sm text-slate-900">${escapeHtml(it.title || '')}</div>
+              <span class="text-xs px-2 py-0.5 rounded-full font-bold ${badge}">${escapeHtml(FV_STATUS_TEXT[st] || st)}</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-1 break-words">${escapeHtml(it.summary || '')}</div>
+            <div class="text-xs text-slate-400 mt-2">应用内 ${Number(it.appVotes || 0)} 票 · GitHub 👍 ${Number(it.githubVotes || 0)}${gh ? ` · <button type="button" class="fv-open-gh text-sky-600 underline" data-url="${escapeHtml(gh)}">GitHub 链接</button>` : ''}</div>
+          </div>
+          <button type="button" class="fv-vote-btn flex-shrink-0 ${it.voted ? 'bg-slate-100 text-slate-400 cursor-default' : 'bg-sky-600 hover:bg-sky-700 text-white'} font-bold px-3 py-2 rounded-lg text-xs" data-id="${escapeHtml(it.id)}" ${it.voted ? 'disabled' : ''}>
+            <i class="fas fa-thumbs-up mr-1"></i>${it.voted ? '已投票' : '投票'} <span class="fv-vote-count">${votes}</span>
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+  listEl.querySelectorAll('.fv-open-gh').forEach(btn => {
+    btn.onclick = () => { const u = btn.getAttribute('data-url'); if (u && /^https?:\/\//i.test(u)) window.api.openExternal(u); };
+  });
+  listEl.querySelectorAll('.fv-vote-btn').forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.getAttribute('data-id');
+      if (!id || btn.disabled) return;
+      btn.disabled = true;
+      try {
+        const res = await window.api.voteFeature({ id, deviceId: featureVotesState.deviceId });
+        if (res && res.ok) {
+          const item = (featureVotesState.items || []).find(x => x.id === id);
+          if (item) {
+            item.voted = true;
+            item.appVotes = Number(res.appVotes || item.appVotes || 0);
+            item.githubVotes = Number(res.githubVotes != null ? res.githubVotes : item.githubVotes || 0);
+            item.votes = Number(res.votes != null ? res.votes : (item.appVotes + item.githubVotes));
+          }
+          renderFeatureVotes();
+          featureVotesSetStatus(res.alreadyVoted ? '该设备已投过这一条，票数已是最新' : '投票成功，感谢支持！');
+        } else {
+          btn.disabled = false;
+          featureVotesSetStatus((res && res.error) || '投票失败，请重试', true);
+        }
+      } catch (e) {
+        btn.disabled = false;
+        featureVotesSetStatus('投票失败：' + (e && e.message ? e.message : '网络错误') + '，可重试', true);
+      }
+    };
+  });
+}
+async function loadFeatureVotes(force) {
+  const listEl = document.getElementById('fv-list');
+  if (!listEl || featureVotesState.loading) return;
+  featureVotesState.loading = true;
+  featureVotesSetStatus('加载中…');
+  try {
+    if (!featureVotesState.deviceId) {
+      try { featureVotesState.deviceId = (await window.api.getDeviceId()) || ''; } catch (e) { featureVotesState.deviceId = ''; }
+    }
+    const res = await window.api.featureVotes(featureVotesState.deviceId);
+    if (res && res.ok) {
+      featureVotesState.items = Array.isArray(res.items) ? res.items : [];
+      featureVotesState.loaded = true;
+      renderFeatureVotes();
+      const src = res.githubAvailable === false ? 'GitHub 暂不可用，已显示缓存/应用内建议' : '已同步 GitHub 投票榜';
+      featureVotesSetStatus(`${src} · 共 ${featureVotesState.items.length} 条 · 点击右侧按钮投票（每设备每条限投 1 次）`);
+    } else {
+      featureVotesSetStatus((res && (res.error || res.message)) || '加载失败，请点击刷新重试', true);
+    }
+  } catch (e) {
+    featureVotesSetStatus('加载失败：' + (e && e.message ? e.message : '网络错误') + '，请点击刷新重试', true);
+  } finally {
+    featureVotesState.loading = false;
+  }
+}
+(function bindFeatureVoteControls() {
+  const refreshBtn = document.getElementById('fv-refresh-btn');
+  if (refreshBtn) refreshBtn.onclick = () => loadFeatureVotes(true);
+  const ghBtn = document.getElementById('fv-github-template-btn');
+  if (ghBtn) ghBtn.onclick = () => window.api.openExternal(`${GH_BASE}/issues/new?template=feature_vote.yml&labels=feature-vote&title=%5BFeature+Vote%5D+`);
+  const submitBtn = document.getElementById('fv-submit-btn');
+  if (submitBtn) submitBtn.onclick = async () => {
+    if (featureVotesState.submitting) return;
+    const msg = document.getElementById('fv-submit-msg');
+    const title = (document.getElementById('fv-title')?.value || '').trim();
+    const summary = (document.getElementById('fv-summary')?.value || '').trim();
+    const setMsg = (t, err) => { if (msg) { msg.textContent = t; msg.className = 'text-xs ' + (err ? 'text-red-500' : 'text-green-600'); } };
+    if (title.length < 4 || title.length > 80) return setMsg('标题需为 4~80 字', true);
+    if (summary.length < 5 || summary.length > 500) return setMsg('摘要需为 5~500 字', true);
+    featureVotesState.submitting = true;
+    submitBtn.disabled = true;
+    setMsg('提交中…', false);
+    try {
+      const res = await window.api.submitFeatureVote({ title, summary, deviceId: featureVotesState.deviceId });
+      if (res && res.ok) {
+        setMsg(res.message || '已提交', false);
+        document.getElementById('fv-title').value = '';
+        document.getElementById('fv-summary').value = '';
+        await loadFeatureVotes(true);
+      } else {
+        setMsg((res && res.error) || '提交失败，请重试；也可点击上方 GitHub 模板提交', true);
+      }
+    } catch (e) {
+      setMsg('提交失败：' + (e && e.message ? e.message : '网络错误') + '，可重试', true);
+    } finally {
+      featureVotesState.submitting = false;
+      submitBtn.disabled = false;
+    }
+  };
+})();
 
 // ============================================================
 // 成就系统
@@ -2478,7 +2620,7 @@ let lastUpdateLinks = { ...UPDATE_FALLBACK_LINKS };
 
 function mergeUpdateLinks(data) {
   const d = data && typeof data === 'object' ? data : {};
-  const direct = (v) => (typeof v === 'string' && /^https:\/\/pan\.moonbazaar\.de5\.net\/(update\/|s\/|d\/)/i.test(v) ? v : '');
+  const direct = (v) => (typeof v === 'string' && /^https:\/\/pan\.moonbazaar\.de5\.net\/(update\/|s\/|d\/|files\/android\/)/i.test(v) ? v : '');
   const http = (v) => (typeof v === 'string' && /^https?:\/\//i.test(v) ? v : '');
   const domestic = direct(d.downloadUrl) || direct(d.proxyUrl);
   lastUpdateLinks = {

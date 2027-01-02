@@ -1,4 +1,4 @@
-/* MoonBazaar Helper Android 宿主桥 v1.0.7
+/* MoonBazaar Helper Android 宿主桥 v1.0.8
  * 把桌面端 window.api（camelCase 名称、与 preload.js 完全一致）与 <webview> 语义映射到原生实现。
  * 修正项：
  *  - window.api 方法名与桌面 preload 对齐（此前仅暴露 kebab 通道名，渲染层调用全为 undefined）
@@ -167,6 +167,8 @@
     ['proVerify', 'pro-verify'], ['proCheck', 'pro-check'],
     ['browserProfiles', 'browser-profiles'], ['browserProfileCreate', 'browser-profile-create'],
     // 兼容旧命名
+    // v1.0.23 功能投票
+    ['featureVotes', 'feature-votes'], ['voteFeature', 'feature-vote'], ['submitFeatureVote', 'feature-vote-submit'],
     ['porfilesList', 'browser-profiles']
   ];
   const EVENT_NAMES = [

@@ -1,4 +1,4 @@
-/* MoonBazaar Helper Android · 手机版 Chrome 风格外壳 v1.0.7
+/* MoonBazaar Helper Android · 手机版 Chrome 风格外壳 v1.0.8
  * 结构：顶部地址栏（主页 / 站点信息 + 标题 + 加载进度 / AI / 刷新 / 新建标签 / 标签数 / 菜单）
  *       + 标签网格（预览 / 切换 / 关闭 / 新建）+ 圆角菜单面板 + 全屏二级页（历史/下载/书签/扩展/商店/浏览器设置）
  *       + 平板左侧标签栏与分屏工具。
@@ -21,7 +21,7 @@
   const PAGE_TITLES = {
     home: '主页', kickout: '被踢记录', surveys: '问卷记录', echo: '回声洞', email: '邮件助手', site: '站点数据',
     accounts: '多账号', templates: '答案模板', achievements: '成就', history: '历史记录', tutorial: '使用教程',
-    theme: '主题', premium: '激活 PRO', feedback: '用户反馈', about: '关于', settings: '设置'
+    theme: '主题', premium: '激活 PRO', feedback: '用户反馈', 'feature-votes': '功能投票', about: '关于', settings: '设置'
   };
   const DEFAULT_GRID = [
     { id: 'newtab', label: '新建标签页', icon: 'plus', action: 'newtab' },
@@ -43,7 +43,8 @@
     { id: 'premium', label: '激活 PRO', icon: 'crown', action: 'page:premium' },
     { id: 'about', label: '关于与更新', icon: 'circle-info', action: 'page:about' },
     { id: 'tutorial', label: '使用教程', icon: 'graduation-cap', action: 'page:tutorial' },
-    { id: 'feedback', label: '用户反馈', icon: 'comment-medical', action: 'page:feedback' }
+    { id: 'feedback', label: '用户反馈', icon: 'comment-medical', action: 'page:feedback' },
+    { id: 'feature-votes', label: '功能投票', icon: 'thumbs-up', action: 'page:feature-votes' }
   ];
 
   const state = {

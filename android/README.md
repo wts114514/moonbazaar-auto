@@ -1,6 +1,11 @@
 # MoonBazaar Helper（Android）
 
-MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应用名 `MoonBazaar Helper`，当前版本 `android-v1.0.7`。支持 Android 10（API 29）及以上。
+MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应用名 `MoonBazaar Helper`，当前版本 `android-v1.0.8`。支持 Android 10（API 29）及以上。
+
+## v1.0.8 更新
+
+- **Android 心跳**：`AndroidHeartbeat` 改为直接 `POST /api/stats/heartbeat`（`X-Client: Android` + 正常 Android UA，请求体 deviceId / version / platform），启动、回到前台与每 6 小时定时上报；彻底移除桌面 HMAC / dailySecret 依赖；失败本地重试 3 次并写 `MbHeartbeat` 日志，不阻塞启动。
+- **功能投票**：Chrome 风格菜单新增「功能投票」入口，走 `window.api.featureVotes` / `voteFeature` / `submitFeatureVote` 桥接（`feature-votes` / `feature-vote` / `feature-vote-submit` 通道）。
 
 ## v1.0.7 修复（登录页/响应式排版异常：左窄条 + 大字 + 右侧大片空白）
 
@@ -66,8 +71,8 @@ MoonBazaar Helper 的 Android 客户端，包名 `com.moonbazaar.helper`，应�
 ```bash
 ./gradlew :app:assembleArm64Release \
   -PsignMode=custom \
-  -PversionCode=107 \
-  -PversionName=1.0.7 \
+  -PversionCode=108 \
+  -PversionName=1.0.8 \
   -PintegrityCheck=true
 ```
 

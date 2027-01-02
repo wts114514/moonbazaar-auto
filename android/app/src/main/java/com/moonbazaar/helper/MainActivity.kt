@@ -313,6 +313,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         SiteRefresh.onForeground()
         shell.applyLayoutMode()
+        AndroidHeartbeat.onForeground(applicationContext) { api.deviceId() }
     }
 
     override fun onPause() {

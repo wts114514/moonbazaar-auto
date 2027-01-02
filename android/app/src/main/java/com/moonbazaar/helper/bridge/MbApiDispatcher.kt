@@ -40,7 +40,7 @@ class MbApiDispatcher(
 ) {
     companion object {
         const val CLOUD_BASE = "https://api.moonbazaar.de5.net"
-        const val ANDROID_VERSION = "android-v1.0.7"
+        const val ANDROID_VERSION = "android-v1.0.8"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
         private const val MANIFEST_PUBLIC_KEY =
             "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeUD5F2SsjZbEAeMOqOVQ40dpHAM+borrxVZ/OADm3ly93dvG7S72wUAC3YrxVmwDZixLZaV9pQa71UGVluuyPw=="
@@ -487,7 +487,7 @@ class MbApiDispatcher(
             "terms-agreed" -> { cfg().edit().putBoolean("agreedToTerms", true).apply(); ok("success" to true) }
             "is-portable" -> ok("portable" to false)
             "get-system-theme" -> ok("dark" to ((context.resources.configuration.uiMode and 0x30) == 0x20))
-            "get-app-version" -> JSONObject.quote("1.0.7")
+            "get-app-version" -> JSONObject.quote("1.0.8")
             "get-min-version" -> JSONObject.quote("1.0.0")
             "get-language" -> JSONObject.quote(cfg().getString("language", "zh-CN") ?: "zh-CN")
             "set-language" -> { cfg().edit().putString("language", arg(args, 0, "zh-CN")).apply(); onEvent("language-changed", JSONObject.quote(arg(args, 0))); ok("success" to true) }
@@ -747,13 +747,22 @@ class MbApiDispatcher(
             "integrity-restore", "integrity-export-log" -> ok("success" to true, "note" to "Android 等价：完整性校验随 APK 签名固定，无需桌面 asar 还原")
             "check-update", "retry-update" -> {
                 val body = cloudGet("/api/android/version")
-                val remote = runCatching { JSONObject(body).optString("version") }.getOrDefault("")
+                val obj = runCatching { JSONObject(body) }.getOrDefault(JSONObject())
+                val remote = obj.optString("version")
                 val has = remote.isNotBlank() && remote != ANDROID_VERSION
+                val releaseUrl = obj.optString("releaseUrl")
+                val panUrl = obj.optString("panDownloadUrl")
+                val githubDownload = obj.optString("githubDownloadUrl")
+                val preferred = panUrl.ifBlank { githubDownload.ifBlank { releaseUrl } }
+                // 国内网盘直链优先，GitHub Release 作为备用；旧字段 releaseUrl/hasUpdate 保持兼容
                 ok("hasUpdate" to has, "version" to remote, "currentVersion" to ANDROID_VERSION,
-                    "releaseUrl" to runCatching { JSONObject(body).optString("releaseUrl") }.getOrDefault(""),
-                    "android" to true, "note" to "Android 通过官方 Release / 应用市场更新，不使用桌面 exe 自动安装")
+                    "releaseUrl" to releaseUrl, "panDownloadUrl" to panUrl,
+                    "githubDownloadUrl" to githubDownload,
+                    "downloadUrl" to preferred, "proxyUrl" to preferred, "githubUrl" to releaseUrl,
+                    "manual" to has, "latest" to !has,
+                    "android" to true, "note" to "Android 应用内更新优先使用网盘直链，GitHub Release 备用")
             }
-            "install-update" -> ok("success" to true, "note" to "请前往 GitHub Release android-v* 下载安装新版本")
+            "install-update" -> ok("success" to true, "note" to "请通过网盘直链或 GitHub Release android-v* 下载安装新版本")
             "legacy-scan", "legacy-cleanup", "legacy-rollback", "legacy-cleanup-status" ->
                 ok("items" to JSONArray(), "note" to "Android 等价实现：安装时覆盖旧版 APK，保留应用私有数据目录，不做磁盘清理")
 
@@ -848,6 +857,26 @@ class MbApiDispatcher(
             }
 
             // ---------------- 原生标签桥 ----------------
+            "feature-votes" -> {
+                val dev = arg(args, 0).ifBlank { deviceId() }
+                cloudGet("/api/feature-votes?deviceId=" + Uri.encode(dev))
+            }
+            "feature-vote" -> {
+                val p = argObj(args)
+                val id = p.optString("id")
+                if (id.isBlank()) err("缺少建议 ID")
+                else cloudPost(
+                    "/api/feature-votes/" + Uri.encode(id) + "/vote",
+                    JSONObject().put("deviceId", p.optString("deviceId").ifBlank { deviceId() })
+                )
+            }
+            "feature-vote-submit" -> {
+                val p = argObj(args)
+                cloudPost(
+                    "/api/feature-votes/submit",
+                    p.put("deviceId", p.optString("deviceId").ifBlank { deviceId() })
+                )
+            }
             "android-layout" -> ok("tablet" to (context.resources.configuration.smallestScreenWidthDp >= 600),
                 "orientation" to context.resources.configuration.orientation.toString(), "version" to ANDROID_VERSION)
             "android-open-ai", "android-open-settings", "android-toast" -> ok("success" to true)
