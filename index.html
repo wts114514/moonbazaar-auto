@@ -176,7 +176,7 @@ textarea.input-box{width:100%;resize:vertical}
 
 <!-- 下载中心 -->
 <section class="card" id="download">
-  <h2 class="ct">📥 下载中心 <span class="badge purple" id="desktopVersionBadge">v1.0.25</span><span class="badge green" id="androidVersionBadge">Android v1.0.10</span></h2>
+  <h2 class="ct">📥 下载中心 <span class="badge purple" id="desktopVersionBadge">v1.0.25</span><span class="badge green" id="androidVersionBadge">Android v1.0.11</span></h2>
   <div class="grid g3">
     <div class="hf">
       <span class="hf-icon">💻</span>
@@ -201,10 +201,10 @@ textarea.input-box{width:100%;resize:vertical}
       <span class="hf-icon">📱</span>
       <div class="hf-title">Android 正式版</div>
       <div class="hf-desc">手机 Chrome 风格 UI、平板横屏分屏、WebView 问卷注入、AI/翻译/模板、扩展商店、15 家 AI 提供商。</div>
-      <div class="small" style="margin:.45rem 0">版本：<b>v1.0.10</b> · 约 13.1 MB · 包名 com.moonbazaar.helper</div>
+      <div class="small" style="margin:.45rem 0">版本：<b>v1.0.11</b> · 约 13.1 MB · 包名 com.moonbazaar.helper · 新签名证书（旧版需卸载重装）</div>
       <div class="btns" style="margin-top:.4rem">
         <a id="androidLatestAlias" class="btn green" target="_blank" rel="noopener" href="https://pan.moonbazaar.de5.net/files/android/latest.apk">APK 直链下载（latest.apk，始终最新版）</a>
-        <a id="androidPanDownload" class="btn secondary" target="_blank" rel="noopener" href="https://pan.moonbazaar.de5.net/files/android/MoonBazaarHelper-Android-v1.0.10.apk">v1.0.10 固定版本直链</a>
+        <a id="androidPanDownload" class="btn secondary" target="_blank" rel="noopener" href="https://pan.moonbazaar.de5.net/files/android/MoonBazaarHelper-Android-v1.0.11.apk">v1.0.11 固定版本直链</a>
       </div>
     </div>
   </div>
@@ -517,10 +517,10 @@ textarea.input-box{width:100%;resize:vertical}
   <h2 class="ct">📜 更新日志</h2>
   <div id="changelogList" style="font-weight:600;color:var(--txt2);line-height:1.8;font-size:.9rem">
     <div style="border-bottom:1px dashed var(--bd);padding-bottom:.7rem;margin-bottom:.7rem">
-      <div style="color:var(--txt);font-weight:900">桌面端 v1.0.25 · Android v1.0.10（2027-01-02）</div>
-      <div>桌面与 Android 全线接入 Sentry 崩溃监控（仅正式版启用，敏感信息严格过滤，不含密码/卡密/API Key）；版本接口与下载直链持续自愈；Android 同步 1.0.10 热更资源；上一版（v1.0.24/v1.0.9）的 AI 免费兜底链、内部告警邮件、Tally 在线反馈、心跳统计全部保留。</div>
+      <div style="color:var(--txt);font-weight:900">桌面端 v1.0.25 · Android v1.0.11（2027-01-02，签名证书轮换）</div>
+      <div>桌面与 Android 全线接入 Sentry 崩溃监控（仅正式版启用，敏感信息严格过滤，不含密码/卡密/API Key）；版本接口与下载直链持续自愈；Android 同步 1.0.11 热更资源并轮换正式签名证书（新指纹 ED:32:9B:06:8E:17:38:CA:22:D3:E0:74:CB:90:49:21:36:C6:C1:92:B5:6D:F1:E9:B7:73:CB:01:3A:5D:A5:84；Android v1.0.10 及更早版本需卸载后重装，无法直接覆盖升级）；已彻底下架含旧签名密钥的 v1.0.23/v1.0.24 桌面包；AI 免费兜底链、内部告警邮件、Tally 在线反馈、心跳统计全部保留。</div>
       <div style="margin-top:.35rem;font-size:.72rem;font-family:monospace;word-break:break-all">
-        SHA-256 —— Setup：<span id="shaSetupText">d83feb2004660aa5ccd51b513a58a74720389569312ac1f02525123c19dd0464</span> · Portable：<span id="shaPortableText">8b3c3e54b2316479bcba27f5958ab455db29a75dbba2ce54c6ccbc34ff34db2e</span> · APK：<span>8dff98ae781007eaee96d82df9f77dda6519a9d620f4541c6394b482a3746712</span>
+        SHA-256 —— Setup：<span id="shaSetupText">d83feb2004660aa5ccd51b513a58a74720389569312ac1f02525123c19dd0464</span> · Portable：<span id="shaPortableText">8b3c3e54b2316479bcba27f5958ab455db29a75dbba2ce54c6ccbc34ff34db2e</span> · APK：<span>f02bf995ea42ed005dbaaabc4cf67e27b788eeef4cbd386d749a17c15f04e551</span>
       </div>
     </div>
     <div style="border-bottom:1px dashed var(--bd);padding-bottom:.7rem;margin-bottom:.7rem">
@@ -605,7 +605,7 @@ setTheme(th);tb.onclick=()=>setTheme(th==='light'?'dark':'light');
 (function envHint(){
   const ua=navigator.userAgent||'';
   let txt='未识别设备，可根据需求在下方选择版本。';
-  if(/Android/i.test(ua)) txt='检测到你在 Android 设备上，推荐优先下载 Android v1.0.10。';
+  if(/Android/i.test(ua)) txt='检测到你在 Android 设备上，推荐优先下载 Android v1.0.11（新签名，需卸载旧版重装）。';
   else if(/Windows/i.test(ua)) txt='检测到你在 Windows 设备上，推荐桌面端安装版（或便携版）。';
   else if(/Macintosh|Linux/i.test(ua)) txt='当前非 Windows 桌面环境，可先使用浏览器脚本方案或等待对应平台。';
   document.getElementById('envHint').textContent=txt;
@@ -614,7 +614,7 @@ setTheme(th);tb.onclick=()=>setTheme(th==='light'?'dark':'light');
 /* 版本检测（API 优先，失败回退静态） */
 async function checkVersions(){
   let desktop='1.0.25';
-  let android='v1.0.10';
+  let android='v1.0.11';
   let androidPan='https://pan.moonbazaar.de5.net/files/android/latest.apk';
 
   try{
@@ -662,7 +662,7 @@ function updateWizard(){
     }
     if(a==='no')html+='<p class="small" style="margin-top:.5rem">不需要 AI 也可以只用浏览器/站点数据/模板，AI 可在设置中关闭。</p>';
   }else if(d==='android'){
-    html='<strong>推荐：Android 正式版 v1.0.10</strong><br>手机 Chrome 风格 UI + WebView 问卷注入 + AI/翻译/模板 + 扩展商店，需 Android arm64。'+
+    html='<strong>推荐：Android 正式版 v1.0.11</strong><br>手机 Chrome 风格 UI + WebView 问卷注入 + AI/翻译/模板 + 扩展商店，需 Android arm64。'+
       '<div class="btns"><a class="btn green" target="_blank" rel="noopener" href="https://pan.moonbazaar.de5.net/files/android/latest.apk">下载 APK（latest.apk）</a>'+
       '<a class="btn secondary" target="_blank" rel="noopener" href="https://pan.moonbazaar.de5.net/market">网盘 market</a></div>';
   }else{
@@ -677,7 +677,8 @@ function updateWizard(){
 const KNOWN_HASH={
   'd83feb2004660aa5ccd51b513a58a74720389569312ac1f02525123c19dd0464':'桌面安装版 v1.0.25',
   '8b3c3e54b2316479bcba27f5958ab455db29a75dbba2ce54c6ccbc34ff34db2e':'桌面便携版 v1.0.25',
-  '8dff98ae781007eaee96d82df9f77dda6519a9d620f4541c6394b482a3746712':'Android release v1.0.10',
+  '8dff98ae781007eaee96d82df9f77dda6519a9d620f4541c6394b482a3746712':'Android release v1.0.10（旧签名，已下架主推）',
+  'f02bf995ea42ed005dbaaabc4cf67e27b788eeef4cbd386d749a17c15f04e551':'Android release v1.0.11（新签名）',
   '1ca1c136fcdbee87ec6abd5dd5ea48eef0a9cded9bd0079152b9eda93df7df43':'桌面安装版 v1.0.22',
   '8948b6ec9cb0d2619f2e19099873660186a3dec4f6854a522cfbcc498667be93':'桌面便携版 v1.0.22',
   '164f352c548816b31b9f6c1e54071c7670781905e32d51349c5e07808de8f7ae':'Android release v1.0.7'
