@@ -22,4 +22,4 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleArm64Debug assembleArm64Release :app:testArm64DebugUnitTest -PsignMode=none -PversionCode=110 --no-configuration-cache --stacktrace
+          ./gradlew assembleArm64Debug assembleArm64Release :app:testArm64DebugUnitTest -PsignMode=none -PversionCode=111 --no-configuration-cache --stacktrace

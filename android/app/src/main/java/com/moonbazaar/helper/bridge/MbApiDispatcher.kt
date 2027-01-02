@@ -40,7 +40,7 @@ class MbApiDispatcher(
 ) {
     companion object {
         const val CLOUD_BASE = "https://api.moonbazaar.de5.net"
-        const val ANDROID_VERSION = "android-v1.0.10"
+        const val ANDROID_VERSION = "android-v1.0.11"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
         private const val MANIFEST_PUBLIC_KEY =
             "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeUD5F2SsjZbEAeMOqOVQ40dpHAM+borrxVZ/OADm3ly93dvG7S72wUAC3YrxVmwDZixLZaV9pQa71UGVluuyPw=="
@@ -487,7 +487,7 @@ class MbApiDispatcher(
             "terms-agreed" -> { cfg().edit().putBoolean("agreedToTerms", true).apply(); ok("success" to true) }
             "is-portable" -> ok("portable" to false)
             "get-system-theme" -> ok("dark" to ((context.resources.configuration.uiMode and 0x30) == 0x20))
-            "get-app-version" -> JSONObject.quote("1.0.10")
+            "get-app-version" -> JSONObject.quote("1.0.11")
             "get-min-version" -> JSONObject.quote("1.0.0")
             "get-language" -> JSONObject.quote(cfg().getString("language", "zh-CN") ?: "zh-CN")
             "set-language" -> { cfg().edit().putString("language", arg(args, 0, "zh-CN")).apply(); onEvent("language-changed", JSONObject.quote(arg(args, 0))); ok("success" to true) }

@@ -1,6 +1,6 @@
 name: Build MoonBazaar Helper Android (debug + release APK)
 
-# 独立 Android 版本号（VERSION_NAME=1.0.10，tag android-v1.0.10），与桌面端 v1.0.x 完全隔离。
+# 独立 Android 版本号（VERSION_NAME=1.0.11，tag android-v1.0.11），与桌面端 v1.0.x 完全隔离。
 # 正式签名：必须使用 Secrets 中的 ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /
 # ANDROID_KEY_ALIAS=moonbazaar / ANDROID_KEY_PASSWORD；缺失时直接失败，绝不生成回退证书包。
 # Sentry DSN：Secret SENTRY_ANDROID_DSN（可选，未配置时 Sentry no-op）。
@@ -77,7 +77,7 @@ jobs:
           } > keystore.properties
           CERT=$(keytool -list -v -keystore ci-release.jks -storepass "$KEYSTORE_PASSWORD" \
             -alias "$KEY_ALIAS" | grep 'SHA256:' | head -1 | awk '{print $2}')
-          EXPECTED="6E:9E:81:EC:6C:A6:0D:85:0A:A4:9F:02:82:B5:0E:C6:1B:6D:A9:ED:9E:E0:46:9F:22:E9:E5:DC:DC:36:51:6B"
+          EXPECTED="73:E9:68:0E:74:90:C7:57:56:C4:1E:1A:B9:E3:C5:8A:46:46:94:14:95:A1:9B:D3:D3:BB:B4:DE:84:64:B6:12"
           NORM_CERT=$(echo "$CERT" | tr -d ':' | tr '[:lower:]' '[:upper:]')
           NORM_EXP=$(echo "$EXPECTED" | tr -d ':' | tr '[:lower:]' '[:upper:]')
           if [ "$NORM_CERT" != "$NORM_EXP" ]; then
@@ -102,7 +102,7 @@ jobs:
         run: |
           ./gradlew assembleArm64Release \
             -PsignMode=custom \
-            -PversionCode=110 \
+            -PversionCode=111 \
             -PintegrityCheck="$INTEGRITY_CHECK" \
             --no-configuration-cache --stacktrace
 
@@ -134,7 +134,7 @@ jobs:
             CERT=$(keytool -list -v -keystore ci-release.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | grep 'SHA256:' | head -1 | awk '{print $2}')
           fi
           DEBUG_CERT=$(extract_cert apk-out/app-arm64-debug.apk || true)
-          EXPECTED="6E:9E:81:EC:6C:A6:0D:85:0A:A4:9F:02:82:B5:0E:C6:1B:6D:A9:ED:9E:E0:46:9F:22:E9:E5:DC:DC:36:51:6B"
+          EXPECTED="73:E9:68:0E:74:90:C7:57:56:C4:1E:1A:B9:E3:C5:8A:46:46:94:14:95:A1:9B:D3:D3:BB:B4:DE:84:64:B6:12"
           DEMO="E5:A9:26:CA:73:32:19:4B:24:68:F1:0A:A4:EA:14:07:9D:CB:FF:0A:2C:05:A6:54:40:1C:A1:01:C0:5F:9B:4E"
           norm() { echo "$1" | tr -d ':' | tr '[:lower:]' '[:upper:]'; }
           [ "$(norm "$CERT")" = "$(norm "$EXPECTED")" ] || {
@@ -147,7 +147,7 @@ jobs:
             echo "::error::调试 APK 使用了 demo 证书"; exit 1
           fi
           {
-            echo "android_version=1.0.10"
+            echo "android_version=1.0.11"
             echo "package=com.moonbazaar.helper"
             echo "signing_cert_sha256=$CERT"
             echo "debug_cert_sha256=${DEBUG_CERT:-unknown}"
