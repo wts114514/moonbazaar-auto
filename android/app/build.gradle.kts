@@ -40,10 +40,18 @@ android {
         applicationId = "com.moonbazaar.helper"
         minSdk = 29
         targetSdk = 37
-        versionCode = versionCodeArg ?: 108
-        versionName = versionNameArg ?: "1.0.8"
+        versionCode = versionCodeArg ?: 109
+        versionName = versionNameArg ?: "1.0.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Sentry DSN（v1.0.24 崩溃监控）：来源优先级 -PsentryDsn= > 环境变量 SENTRY_ANDROID_DSN > 空。
+        // 空值时 Sentry SDK 自动禁用（no-op），绝不把 DSN 写死在仓库里。
+        // CI：GitHub Actions Secret SENTRY_ANDROID_DSN → workflow env → 此处注入 manifestPlaceholders。
+        manifestPlaceholders["sentryDsn"] =
+            providers.gradleProperty("sentryDsn").orNull
+                ?: System.getenv("SENTRY_ANDROID_DSN")
+                ?: ""
     }
 
     // ============================================================
@@ -152,6 +160,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.okhttp)
     implementation(libs.androidx.browser)
+    // Sentry Android SDK（崩溃/ANR 上报）：DSN 为空时 SDK 自动 no-op
+    implementation(libs.sentry.android)
     testImplementation(libs.junit)
     // 单元测试跑在 JVM 上，android.jar 里的 org.json 只是抛 "Stub!" 的壳；
     // 引入真实实现才能测 /home/mb_token 的 JSON 解析。

@@ -18,6 +18,11 @@
         android:usesCleartextTraffic="false"
         android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.MoonBazaarHelper">
+
+        <!-- Sentry 崩溃监控（v1.0.24）：DSN 由构建期 manifestPlaceholders 注入（CI Secret/环境变量）；
+             空值时 Sentry SDK 自动禁用（no-op）。默认 sendDefaultPii=false，不上报用户个人信息。 -->
+        <meta-data android:name="io.sentry.dsn" android:value="${sentryDsn}" />
+        <meta-data android:name="io.sentry.environment" android:value="production" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -93,7 +93,7 @@ class MbTabManager(
         private const val LOAD_TIMEOUT_MS = 30_000L
         private const val BLANK_PROBE_DELAY_MS = 1_600L
         private const val MAX_BLANK_PROBES = 2
-        private const val UA_SUFFIX = " MoonBazaarHelper/Android android-v1.0.8"
+        private const val UA_SUFFIX = " MoonBazaarHelper/Android android-v1.0.9"
         private const val PROBE_JS =
             "(function(){try{var b=document.body;var t=(b&&b.innerText)?String(b.innerText).replace(/\\s+/g,''):'';" +
                 "return {href:String(location.href||''),title:String(document.title||''),ready:String(document.readyState||'')," +
