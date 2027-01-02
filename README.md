@@ -158,3 +158,23 @@ v1.0.11 起代理提示遮罩已改为点击穿透，仅提示不阻塞输入；
 ## 许可证
 
 MIT License
+
+
+---
+
+## 功能投票 / Feature Votes
+
+我们通过 GitHub Issues 的 `feature-vote` 标签收集新功能建议，桌面端与 Android 端侧边栏/菜单中的「功能投票」会同步展示该榜单。
+
+### 如何提交建议
+
+1. 先浏览[功能投票列表](https://github.com/wts114514/moonbazaar-auto/issues?q=is%3Aissue+label%3Afeature-vote) 或应用内「功能投票」页，确认没有重复建议。
+2. 点击 [新建 Feature Vote Issue](https://github.com/wts114514/moonbazaar-auto/issues/new?template=feature_vote.yml&labels=feature-vote&title=%5BFeature+Vote%5D+) ，按模板填写标题与摘要。
+3. 也可直接在桌面端 / Android 端「功能投票」页点击「提交新建议」，由应用代为创建 Issue；未登录 GitHub 也能在应用内投票。
+
+### 规范
+
+- 标题统一以 `[Feature Vote] ` 开头（4~80 字），摘要 5~500 字，说明使用场景与期望效果，不要重复提交。
+- 投票：给 Issue 点 👍，或在应用内点击「投票」（每设备每条建议只能投一次，每日有上限）。
+- 状态标签：`feature-vote`（参与投票）、`status:planned`（计划中）、`status:in-progress`（开发中）、`status:done`（已完成）、`status:wontfix`（暂不采纳）。状态也可由后台管理同步展示。
+- Bug 请使用 [Bug 模板](https://github.com/wts114514/moonbazaar-auto/issues/new?template=bug_report.yml)。
