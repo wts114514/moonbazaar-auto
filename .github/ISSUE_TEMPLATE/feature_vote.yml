@@ -1,0 +1,43 @@
+name: 🗳️ 功能投票 / Feature Vote
+description: 提交新功能建议，进入应用内「功能投票」榜单，其他用户可点 👍 或应用内投票支持
+title: "[Feature Vote] "
+labels: ["feature-vote"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢你的建议！提交后会同步显示在桌面端与 Android 端的「功能投票」列表中。
+        **请先搜索是否已有相同建议**，已有的话请直接在原 Issue 上点 👍 或使用应用内投票，避免重复。
+        状态标签：`status:planned` 计划中、`status:in-progress` 开发中、`status:done` 已完成、`status:wontfix` 暂不采纳。
+  - type: input
+    id: title
+    attributes:
+      label: 建议标题
+      description: 用一句话概括（4~80 字），不要重复填写 `[Feature Vote]` 前缀
+      placeholder: "例如：多设备配置云同步"
+    validations:
+      required: true
+      max_length: 80
+  - type: textarea
+    id: summary
+    attributes:
+      label: 建议摘要
+      description: 说明使用场景、当前痛点与期望效果（5~500 字）
+      placeholder: "我希望……这样可以……"
+    validations:
+      required: true
+      max_length: 500
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代方案 / 补充说明
+      description: 可选
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提交确认
+      options:
+        - label: 我已搜索过现有建议，没有重复提交
+          required: true
