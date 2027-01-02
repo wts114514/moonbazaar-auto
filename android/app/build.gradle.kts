@@ -40,8 +40,8 @@ android {
         applicationId = "com.moonbazaar.helper"
         minSdk = 29
         targetSdk = 37
-        versionCode = versionCodeArg ?: 109
-        versionName = versionNameArg ?: "1.0.9"
+        versionCode = versionCodeArg ?: 110
+        versionName = versionNameArg ?: "1.0.10"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

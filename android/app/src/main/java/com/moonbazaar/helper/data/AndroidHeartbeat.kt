@@ -15,14 +15,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Android 心跳上报（v1.0.9）。
+ * Android 心跳上报（v1.0.10）。
  * - 启动 / 回到前台 / 每 6 小时定时真正 POST /api/stats/heartbeat（不再只请求 /api/config，也不依赖桌面 HMAC / dailySecret）。
  * - 请求头 X-Client: Android + 正常 Android UA；请求体含 deviceId / version / app_version / platform=Android。
  * - 服务端按设备 120s 幂等 + 每 IP 限流；失败本地重试 3 次并写 logcat（tag=MbHeartbeat），不阻塞启动、不上报任何密钥。
  */
 object AndroidHeartbeat {
-    const val VERSION_NAME = "1.0.9"
-    const val APP_VERSION = "android-v1.0.9"
+    const val VERSION_NAME = "1.0.10"
+    const val APP_VERSION = "android-v1.0.10"
     const val PLATFORM = "Android"
     const val TAG = "MbHeartbeat"
     private const val ENDPOINT = "/api/stats/heartbeat"

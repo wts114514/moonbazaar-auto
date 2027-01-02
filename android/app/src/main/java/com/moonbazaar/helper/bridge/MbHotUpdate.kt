@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object MbHotUpdate {
     private const val MANIFEST_URL = "https://api.moonbazaar.de5.net/ui/android/manifest.json"
-    private const val CLIENT_VERSION = "1.0.9"
+    private const val CLIENT_VERSION = "1.0.10"
     private const val PUBLIC_KEY_SPKI =
         "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeUD5F2SsjZbEAeMOqOVQ40dpHAM+borrxVZ/OADm3ly93dvG7S72wUAC3YrxVmwDZixLZaV9pQa71UGVluuyPw=="
 

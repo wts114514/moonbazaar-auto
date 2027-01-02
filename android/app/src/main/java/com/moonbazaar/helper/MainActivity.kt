@@ -42,7 +42,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * MoonBazaar Helper Android 主入口（android-v1.0.9）。
+ * MoonBazaar Helper Android 主入口（android-v1.0.10）。
  *
  * 手机与平板共用同一套桌面同源 UI（assets/mbui）与功能代码，Android 端额外叠加手机版 Chrome 风格外壳
  * （mchrome.js / mchrome.css）与原生态多标签 WebView 容器。
